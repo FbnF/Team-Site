@@ -2,7 +2,7 @@
 // Built in the browser from the existing headshots; three.js loads only when the header is on screen.
 (function () {
   const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js";
-  const HOLD_MS = 3800, MORPH_MS = 1700;
+  const HOLD_MS = 3800, MORPH_MS = 1700, REVEAL_MS = 700, CONCEAL_MS = 450;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const stage = document.querySelector(".team-splat");
@@ -48,6 +48,9 @@
     const g = c.getContext("2d", { willReadFrequently: true });
     g.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
     const px = g.getImageData(0, 0, W, H).data;
+    const photo = document.createElement("canvas"); // full-detail crop shown once the splats have assembled
+    photo.width = 600; photo.height = 800;
+    photo.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, 600, 800);
     const lum = (x, y) => {
       x = Math.max(0, Math.min(W - 1, x)); y = Math.max(0, Math.min(H - 1, y));
       const k = (y * W + x) * 4;
@@ -68,7 +71,7 @@
       shape[i * 3 + 1] = 1 + mag * 1.2;                 // stretch
       shape[i * 3 + 2] = 1 - mag * 0.2;                 // size
     });
-    return { pos, col, shape };
+    return { pos, col, shape, photo };
   }
 
   function scatterCloud() {
@@ -96,9 +99,16 @@
     return p;
   }
 
-  let THREE, renderer, scene, camera, points, geo, mat;
+  let THREE, renderer, scene, camera, points, geo, mat, photoMat, photoTex;
   let current = 0, phase = "loading", phaseStart = 0, raf = 0, visible = false, started = false;
   let tilt = { x: 0, y: 0 }, target = { x: 0, y: 0 }, drag = null, advanceNow = false, captionPending = -1;
+
+  function setPhoto(canvasEl) {
+    if (photoTex) photoTex.dispose();
+    photoTex = new THREE.CanvasTexture(canvasEl);
+    photoMat.uniforms.uMap.value = photoTex;
+    photoMat.uniforms.uFade.value = 0;
+  }
 
   function setCaption(i) {
     nameEl.textContent = list[i].name;
@@ -169,6 +179,34 @@
     });
     points = new THREE.Points(geo, mat);
     scene.add(points);
+
+    // The real photo, on a plane the same size as the splat layout, faded in once the splats have assembled.
+    // Its border is broken up with noise so it keeps the splats' dissolved edge.
+    photoMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, depthTest: false,
+      uniforms: { uMap: { value: null }, uFade: { value: 0 } },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform sampler2D uMap; uniform float uFade;
+        varying vec2 vUv;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        void main() {
+          float fy = 1.0 - vUv.y;
+          float edge = min(min(vUv.x, 1.0 - vUv.x), min(fy * 1.2, 1.0 - fy)) * 2.0;
+          float rough = (hash(floor(vUv * vec2(75.0, 100.0))) - 0.5) * 0.12;
+          float a = smoothstep(0.06, 0.24, edge + rough) * uFade;
+          if (a < 0.01) discard;
+          gl_FragColor = vec4(texture2D(uMap, vUv).rgb * a, a);
+        }`,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(AX * 2, 2), photoMat);
+    plane.renderOrder = 1;
+    points.add(plane); // tilts with the splats
+    setPhoto(first.photo);
     resize();
     stage.classList.add("ready");
 
@@ -183,7 +221,7 @@
   async function queueNext() {
     const next = (current + 1) % list.length;
     let data;
-    try { data = await loadMember(next); } catch { list.splice(next, 1); if (current >= list.length) current = 0; phase = "hold"; phaseStart = performance.now(); return; }
+    try { data = await loadMember(next); } catch { list.splice(next, 1); if (current >= list.length) current = 0; phase = "reveal"; phaseStart = performance.now(); return; }
     const A = geo.getAttribute("position"), CA = geo.getAttribute("colA");
     const B = geo.getAttribute("posB"), CB = geo.getAttribute("colB");
     const SA = geo.getAttribute("shA"), SB = geo.getAttribute("shB");
@@ -191,6 +229,7 @@
     B.array.set(data.pos); CB.array.set(data.col); SB.array.set(data.shape);
     A.needsUpdate = CA.needsUpdate = B.needsUpdate = CB.needsUpdate = SA.needsUpdate = SB.needsUpdate = true;
     mat.uniforms.uMix.value = 0;
+    setPhoto(data.photo);
     current = next;
     stage.classList.remove("caption-in");
     stage.classList.add("caption-out");
@@ -216,10 +255,17 @@
     if (phase === "morph") {
       mat.uniforms.uMix.value = reduceMotion ? 1 : Math.min(1, t / MORPH_MS);
       if (captionPending >= 0 && mat.uniforms.uMix.value >= 0.55) { setCaption(captionPending); captionPending = -1; }
-      if (mat.uniforms.uMix.value >= 1) { phase = "hold"; phaseStart = now; }
+      if (mat.uniforms.uMix.value >= 1) { phase = "reveal"; phaseStart = now; }
+    } else if (phase === "reveal") {
+      const f = reduceMotion ? 1 : Math.min(1, t / REVEAL_MS);
+      photoMat.uniforms.uFade.value = f * f * (3 - 2 * f);
+      if (f >= 1) { phase = "hold"; phaseStart = now; }
     } else if (phase === "hold" && !drag && (advanceNow || t > HOLD_MS * (reduceMotion ? 1.6 : 1))) {
-      phase = "loading"; advanceNow = false;
-      queueNext();
+      phase = "conceal"; phaseStart = now; advanceNow = false;
+    } else if (phase === "conceal") {
+      const f = reduceMotion ? 1 : Math.min(1, t / CONCEAL_MS);
+      photoMat.uniforms.uFade.value = 1 - f;
+      if (f >= 1) { phase = "loading"; queueNext(); }
     }
     const idleX = drag || reduceMotion ? 0 : Math.sin(now / 1600) * 0.22;
     const idleY = drag || reduceMotion ? 0 : Math.sin(now / 2300) * 0.06;
