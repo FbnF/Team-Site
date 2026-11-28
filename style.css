@@ -1026,28 +1026,7 @@ canvas {
     }
 
     .latest-list {
-        height: auto;
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-    }
-
-    .latest-card {
-        position: relative;
-        width: 100%;
-        margin-bottom: 0;
-        transform: none !important;
-        opacity: 1 !important;
-        padding: 0.9rem;
-    }
-
-    .latest-card img {
-        width: 100%;
-        height: auto;
-        aspect-ratio: 16 / 10;
-        object-fit: cover;
-        border-radius: 8px;
-        margin-bottom: 0.85rem;
+        height: 290px;
     }
 
     .card-caption {

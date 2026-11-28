@@ -256,18 +256,18 @@
   function startStackCarousel(container) {
     let paused = false;
 
-    container.addEventListener("mouseenter", () => {
-      paused = true;
+    // Pause only while a real mouse hovers; taps on phones never send a matching "leave".
+    container.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse") paused = true;
     });
 
-    container.addEventListener("mouseleave", () => {
+    container.addEventListener("pointerleave", () => {
       paused = false;
     });
 
     setInterval(() => {
       if (
         paused ||
-        window.matchMedia("(max-width: 768px)").matches ||
         document.hidden
       ) {
         return;
@@ -1058,6 +1058,7 @@
     const btn     = document.getElementById("compare-btn");
     const errorEl = document.getElementById("compare-error");
     const loadingEl = document.getElementById("compare-loading");
+    if (!btn || !errorEl || !loadingEl) return false;
     if (compareTeams.length >= 3 || compareTeams.some(t => t.number === teamNumber)) return false;
     btn.disabled = true;
     errorEl.hidden = true;
