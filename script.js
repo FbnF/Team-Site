@@ -19,9 +19,9 @@
   let h2hCharts = [];
 
   const TEAM_COLORS = ["#0f172a", "#4f46e5", "#dc2626", "#059669"];
-  // radar on a dark panel: same hues as the table badges, lightened so they read on navy
-  const RADAR_LINE = ["#ffffff", "#9aa8ff", "#ff8fa0", "#6ee7b7"];
-  const RADAR_FILL = ["rgba(255,255,255,0.20)", "rgba(129,140,248,0.22)", "rgba(248,113,113,0.20)", "rgba(52,211,153,0.20)"];
+  // radar on white: same colours as the table badges, soft fills so the stars stay readable on top of each other
+  const RADAR_LINE = TEAM_COLORS;
+  const RADAR_FILL = ["rgba(15,23,42,0.12)", "rgba(79,70,229,0.12)", "rgba(220,38,38,0.10)", "rgba(5,150,105,0.12)"];
   const TEAM_BG     = [
     "rgba(15,23,42,0.35)",
     "rgba(79,70,229,0.3)",
@@ -847,7 +847,7 @@
           legend: {
             display: true,
             position: "top",
-            labels: { usePointStyle: true, pointStyle: "circle", boxWidth: 8, padding: 14, color: "#dbe7ff", font: { size: 12, weight: "600" } }
+            labels: { usePointStyle: true, pointStyle: "circle", boxWidth: 8, padding: 14, color: "#1f2937", font: { size: 12, weight: "600" } }
           },
           tooltip: {
             backgroundColor: "rgba(15,23,42,0.97)",
@@ -874,16 +874,16 @@
             max: 100,
             ticks: { display: false, stepSize: 25, backdropColor: "transparent", color: "transparent" },
             grid: {
-              color: "rgba(203,213,255,0.28)",
+              color: "rgba(100,116,139,0.30)",
               lineWidth: 1,
               borderDash: [2, 4]
             },
             angleLines: {
-              color: "rgba(203,213,255,0.18)",
+              color: "rgba(100,116,139,0.22)",
               lineWidth: 1
             },
             pointLabels: {
-              color: "#cfe0ff",
+              color: "#374151",
               font: { size: 12, weight: "600" },
               padding: 12
             }

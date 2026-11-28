@@ -830,7 +830,6 @@ canvas {
 
 .compare-radar-wrap {
     min-width: 0;
-    background: #0b1f3a !important;
     border-left: 1px solid #e5e7eb;
     padding: 1rem 1.5rem;
     display: flex;
@@ -842,10 +841,6 @@ canvas {
 .compare-radar-wrap canvas {
     width: 100% !important;
     height: 540px !important;
-}
-
-.compare-radar-wrap {
-    border-radius: 0 16px 16px 0;
 }
 
 .compare-help {
@@ -868,7 +863,6 @@ canvas {
     .compare-radar-wrap {
         border-left: none;
         border-top: 1px solid #e5e7eb;
-        border-radius: 0 0 16px 16px;
     }
 
     .compare-radar-wrap canvas {
