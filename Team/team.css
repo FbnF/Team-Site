@@ -278,3 +278,99 @@
     padding: 0.15rem 0.35rem;
   }
 }
+
+/* ── Splat portrait in the header (cycles through members) ── */
+.team-hero--splat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3rem;
+  padding: 3.5rem 2rem 2.5rem;
+}
+
+.team-hero--splat .team-hero-inner {
+  margin: 0;
+  max-width: 460px;
+  text-align: left;
+}
+
+.team-splat {
+  flex: 0 0 auto;
+  width: 300px;
+  margin: 0;
+  text-align: center;
+}
+
+/* The id outranks the site-wide fixed canvas height in style.css. */
+.team-splat canvas#team-splat-canvas {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 3 / 4;
+  touch-action: pan-y;
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.team-splat.ready canvas#team-splat-canvas {
+  opacity: 1;
+}
+
+.team-splat figcaption {
+  min-height: 3.9rem;
+  margin-top: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.team-splat-name {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.team-splat-roles {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.team-splat.caption-in figcaption {
+  animation: splatCaption 0.6s ease both;
+}
+
+.team-splat.caption-out figcaption {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+@keyframes splatCaption {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 768px) {
+  .team-hero--splat {
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 3rem 1rem 2rem;
+  }
+
+  .team-hero--splat .team-hero-inner {
+    text-align: center;
+  }
+
+  .team-splat {
+    width: min(240px, 70vw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team-splat.caption-in figcaption {
+    animation: none;
+  }
+}

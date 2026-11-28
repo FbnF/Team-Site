@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stinger · FbnF Team 21592</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
+<style>
+:root{--bg:#0b0f1f;--panel:rgba(14,19,38,.82);--fg:#e9e6dc;--muted:#8f96ad;--rule:#2a3152;--accent:#f2c230}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#ui{position:absolute;left:12px;top:12px;width:min(300px,calc(100% - 24px));background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+#ui h1{font-size:15px;margin:0 0 2px;font-weight:600}
+#ui .sub{color:var(--muted);font-size:12px;margin-bottom:10px}
+#ui label{display:grid;grid-template-columns:96px 1fr 34px;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin:6px 0}
+#ui output{color:var(--fg);text-align:right;font-variant-numeric:tabular-nums}
+#ui input[type=range]{width:100%;accent-color:var(--accent)}
+#ui .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#ui button{font:inherit;font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid var(--rule);background:#151b36;color:var(--fg);cursor:pointer}
+#ui button[aria-pressed=true]{background:var(--accent);color:#1b1500;border-color:var(--accent)}
+#ui details{margin-top:10px;font-size:12px;color:var(--muted)}
+#ui summary{cursor:pointer;color:var(--fg)}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px;pointer-events:none}
+@media (max-width:600px){#ui{top:auto;bottom:12px}}
+body.embed #ui{display:none}
+body.full.ui-open #ui{display:block;top:46px;width:min(270px,calc(100% - 24px));padding:10px 12px}
+body.full #ui .sub,body.full #ui h1{display:none}
+#uiToggle{display:none;position:absolute;left:10px;top:10px;font:12px system-ui,sans-serif;padding:5px 10px;border-radius:6px;border:1px solid var(--rule);background:var(--panel);color:var(--fg);cursor:pointer}
+body.full #uiToggle{display:block}
+#hint{position:absolute;right:10px;bottom:8px;font-size:11px;color:#c9cfe0;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none;transition:opacity 1s;display:none}
+body.embed #hint{display:block}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="loading">Painting splats…</div>
+<div id="hint">drag to spin · double-tap to shatter</div>
+<button id="uiToggle" type="button" aria-expanded="false">⚙ Controls</button>
+<div id="ui">
+  <h1>Stinger · splat diorama</h1>
+  <div class="sub">FBNF · Team 21592 · <span id="count">0</span> splats</div>
+  <label>Pixel size<input type="range" id="pix" min="1" max="8" step="1" value="3"><output id="pixO">3</output></label>
+  <label>Splat size<input type="range" id="size" min="0.3" max="3" step="0.05" value="1"><output id="sizeO">1.00</output></label>
+  <div class="row">
+    <button id="bPixel" aria-pressed="false">Pixel art</button>
+    <button id="bDither" aria-pressed="true">Dither</button>
+    <button id="bSpin" aria-pressed="true">Orbit</button>
+    <button id="bPlay" aria-pressed="true">Play</button>
+    <button id="bShatter">Shatter</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+
+// embed mode (?embed): compact homepage card: no panel, fewer splats, no scroll-zoom, pauses off screen
+// ?embed = small homepage card; ?embed=full = big card with the camera controls and the panel behind a button
+const EMODE = new URLSearchParams(location.search).get("embed"), EMBED = EMODE !== null, FULL = EMODE === "full";
+if (EMBED) document.body.classList.add("embed");
+if (FULL) document.body.classList.add("full");
+const DENS = FULL ? 1.15 : EMBED ? 1.35 : 1;          // splat spacing multiplier (fewer splats in the cards)
+// ============================================================== tiny vector maths (inches; x = robot forward, y = up, z = robot right)
+const K = 39.37;
+const V = (x, y, z) => [x, y, z];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const len = a => Math.hypot(a[0], a[1], a[2]);
+const norm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const B = (x, y, z) => [x * K, z * K, -y * K];        // Blender robot coords (m; x fwd, y left, z up) -> scene inches
+// 3x3 rotations, column-major arrays of 3 columns
+const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+const rx = a => [[1, 0, 0], [0, Math.cos(a), Math.sin(a)], [0, -Math.sin(a), Math.cos(a)]];
+const ry = a => [[Math.cos(a), 0, -Math.sin(a)], [0, 1, 0], [Math.sin(a), 0, Math.cos(a)]];
+const rz = a => [[Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1]];
+const mv = (M, v) => add(add(mul(M[0], v[0]), mul(M[1], v[1])), mul(M[2], v[2]));
+const mtv = (M, v) => [dot(M[0], v), dot(M[1], v), dot(M[2], v)];
+const mm = (A, Bm) => [mv(A, Bm[0]), mv(A, Bm[1]), mv(A, Bm[2])];
+const AX = {x: rz(-Math.PI / 2), y: I3, z: rx(Math.PI / 2)};   // turn a local-Y cylinder onto world x / y / z
+
+// ============================================================== hash noise (deterministic)
+let seed = 21592;
+const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const hash3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+function vnoise(x, y, z) {
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz;
+  const s = t => t * t * (3 - 2 * t), u = s(fx), v = s(fy), w = s(fz);
+  const L = (a, b, t) => a + (b - a) * t, h = (a, b, c) => hash3(ix + a, iy + b, iz + c);
+  return L(L(L(h(0, 0, 0), h(1, 0, 0), u), L(h(0, 1, 0), h(1, 1, 0), u), v), L(L(h(0, 0, 1), h(1, 0, 1), u), L(h(0, 1, 1), h(1, 1, 1), u), v), w);
+}
+const fbm = (x, y, z) => vnoise(x, y, z) * 0.55 + vnoise(x * 2.1, y * 2.1, z * 2.1) * 0.3 + vnoise(x * 4.3, y * 4.3, z * 4.3) * 0.15;
+
+// ============================================================== SDF primitives (local space)
+function sdBox(p, b, r = 0) { const q = [Math.abs(p[0]) - b[0], Math.abs(p[1]) - b[1], Math.abs(p[2]) - b[2]];
+  return Math.hypot(Math.max(q[0], 0), Math.max(q[1], 0), Math.max(q[2], 0)) + Math.min(Math.max(q[0], q[1], q[2]), 0) - r; }
+function ext(d2, z, h) { const wx = d2, wy = Math.abs(z) - h; return Math.hypot(Math.max(wx, 0), Math.max(wy, 0)) + Math.min(Math.max(wx, wy), 0); }
+function sdPoly(px, py, P) {          // signed distance to a closed 2D polygon
+  let d = Infinity, s = 1;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const ex = P[j][0] - P[i][0], ey = P[j][1] - P[i][1], wx = px - P[i][0], wy = py - P[i][1];
+    const t = Math.min(1, Math.max(0, (wx * ex + wy * ey) / (ex * ex + ey * ey))), bx = wx - ex * t, by = wy - ey * t;
+    d = Math.min(d, bx * bx + by * by);
+    const c1 = py >= P[i][1], c2 = py < P[j][1], c3 = ex * wy > ey * wx;
+    if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s;
+  }
+  return s * Math.sqrt(d);
+}
+const prims = [];
+// each primitive: f(local p) -> distance, local half-extents for sampling, world rotation + position, colour fn, part, spacing
+function prim(o) {
+  o.R = o.R || I3; o.t = o.t || [0, 0, 0]; o.part = o.part || 0; o.sp = (o.sp || 0.24) * DENS;
+  const corners = []; for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) corners.push(add(o.t, mv(o.R, [sx * o.he[0], sy * o.he[1], sz * o.he[2]])));
+  o.lo = [0, 1, 2].map(k => Math.min(...corners.map(c => c[k])) - 0.5);
+  o.hi = [0, 1, 2].map(k => Math.max(...corners.map(c => c[k])) + 0.5);
+  o.sdw = p => o.f(mtv(o.R, sub(p, o.t)));
+  prims.push(o); return o;
+}
+const col = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const C = {white: col("#e4e1d8"), blue: col("#203fae"), dark: col("#202127"), rubber: col("#18181c"), alu: col("#a9aeb4"), yellow: col("#f2c230"),
+  teal: col("#62cdb9"), tealW: col("#dfe9e4"), gray: col("#5d6168"), orange: col("#ef6a1c"), red: col("#c8302c"), hblue: col("#3a64d8"),
+  frame: col("#a6abb3"), panel: col("#c9d4de"), tile: col("#6b6f74"), tile2: col("#5e6267"), rock: col("#5a3f2d"), dirt: col("#7b5a3e"), lightRock: col("#8a6b4f")};
+const box = (size, center, c, opt = {}) => prim({f: p => sdBox(p, mul(size, 0.5), opt.r || 0), he: mul(size, 0.5), t: center, R: opt.R, col: c, part: opt.part, sp: opt.sp});
+const cyl = (r, h, center, axis, c, opt = {}) => prim({f: p => ext(Math.hypot(p[0], p[2]) - r, p[1], h / 2), he: [r, h / 2, r], t: center, R: mm(opt.R || I3, AX[axis]), col: c, part: opt.part, sp: opt.sp});
+const ring = (ri, ro, h, center, axis, c, opt = {}) => prim({f: p => { const q = Math.hypot(p[0], p[2]); return ext(Math.abs(q - (ri + ro) / 2) - (ro - ri) / 2, p[1], h / 2); },
+  he: [ro, h / 2, ro], t: center, R: mm(opt.R || I3, AX[axis]), col: c, part: opt.part, sp: opt.sp});
+function prism(poly, thick, R, t, c, opt = {}) {       // 2D outline in local x,y extruded along local z
+  const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const P = poly.map(p => [p[0] - cx, p[1] - cy]);
+  return prim({f: p => ext(opt.shell ? Math.abs(sdPoly(p[0], p[1], P)) - opt.shell : sdPoly(p[0], p[1], P), p[2], thick / 2),
+    he: [(Math.max(...xs) - Math.min(...xs)) / 2 + 0.3, (Math.max(...ys) - Math.min(...ys)) / 2 + 0.3, thick / 2], t: add(t, mv(R, [cx, cy, 0])), R, col: c, part: opt.part, sp: opt.sp});
+}
+const sphere = (r, center, c, opt = {}) => prim({f: p => len(p) - r, he: [r, r, r], t: center, col: c, part: opt.part, sp: opt.sp});
+function capsule(a, b, r, c, opt = {}) {
+  const ab = sub(b, a), L2 = dot(ab, ab), mid = mul(add(a, b), 0.5), h = Math.sqrt(L2) / 2;
+  return prim({f: p => { const q = add(p, mid), t = Math.min(1, Math.max(0, dot(sub(q, a), ab) / L2)); return len(sub(q, add(a, mul(ab, t)))) - r; },
+    he: [h + r, h + r, h + r], t: mid, col: c, part: opt.part, sp: opt.sp});
+}
+
+// ============================================================== STINGER (from the page's procedural model, Blender metres -> inches)
+const BX = (sx, sy, sz, x, y, z, c, opt) => box([sx * K, sz * K, sy * K], B(x, y, z), c, opt);
+// chassis
+BX(0.45, 0.45, 0.07, 0, 0, 0.045, C.white, {r: 0.15});
+for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+  cyl(0.048 * K, 0.045 * K, B(sx * 0.14, sy * 0.175, 0.05), "z", C.yellow, {sp: 0.28});
+  cyl(0.02 * K, 0.05 * K, B(sx * 0.14, sy * 0.175, 0.05), "z", C.dark);
+}
+BX(0.43, 0.012, 0.10, 0, 0.209, 0.13, C.blue); BX(0.43, 0.012, 0.10, 0, -0.209, 0.13, C.blue); BX(0.012, 0.43, 0.10, -0.209, 0, 0.13, C.blue);
+BX(0.012, 0.12, 0.10, 0.209, 0.15, 0.13, C.blue); BX(0.012, 0.12, 0.10, 0.209, -0.15, 0.13, C.blue);
+const top = BX(0.44, 0.44, 0.012, 0, 0, 0.186, C.white, {sp: 0.2});
+top.colFn = p => { const gx = ((p[0] / (0.44 * K) + 0.5) * 9) % 1, gz = ((p[2] / (0.44 * K) + 0.5) * 9) % 1;            // perforated top plate
+  return p[1] > 7.4 && Math.hypot(gx - 0.5, gz - 0.5) < 0.09 ? C.gray : C.white; };
+BX(0.15, 0.01, 0.075, 0.02, -0.221, 0.135, C.dark); BX(0.05, 0.004, 0.075, 0.07, -0.226, 0.135, C.orange);
+// transfer: hook side plates, two black rollers (parts 4, 5)
+const hook = [[0.215, 0.20], [0.235, 0.19], [0.235, 0.16], [0.205, 0.13], [0.20, 0.09], [0.215, 0.05], [0.20, 0.035], [0.175, 0.06], [0.17, 0.12], [0.11, 0.20]];
+for (const sy of [-1, 1]) for (const [dx, dz] of [[0, 0], [-0.09, 0.03]])
+  prism(hook.map(([x, z]) => [(x + dx) * K, (z + dz) * K]), 0.01 * K, I3, [0, 0, -sy * 0.05 * K], C.white);
+for (const [i, x, z] of [[4, 0.185, 0.105], [5, 0.10, 0.15]]) for (const y of [-0.019, 0.019]) cyl(0.03 * K, 0.036 * K, B(x, y, z), "z", C.rubber, {part: i});
+// intake on its swing arm: shaft, foam discs (part 3), side arms
+cyl(0.006 * K, 0.56 * K, B(0.29, 0, 0.075), "z", C.alu, {part: 3});
+for (const [y, c] of [[-0.22, C.teal], [-0.19, C.tealW], [-0.16, C.teal], [-0.02, C.tealW], [0.02, C.teal], [0.16, C.teal], [0.19, C.tealW], [0.22, C.teal]])
+  cyl(0.044 * K, 0.026 * K, B(0.29, y, 0.075), "z", c, {part: 3, sp: 0.27});
+for (const sy of [-1, 1]) {
+  prism([[0.18, 0.10], [0.30, 0.055], [0.31, 0.09], [0.20, 0.15], [0.17, 0.14]].map(([x, z]) => [x * K, z * K]), 0.01 * K, I3, [0, 0, -sy * 0.255 * K], C.white);
+  BX(0.04, 0.012, 0.06, 0.19, sy * 0.235, 0.10, C.white);
+}
+// turret (part 1): ring gear on the chassis, then everything that turns
+const TX = -0.03, TZ = 0.204, TP = B(TX, 0, TZ);
+const gear = ring(0.055 * K, 0.122 * K, 0.012 * K, B(TX, 0, 0.198), "y", C.white);
+gear.f = p => { const q = Math.hypot(p[0], p[2]), a = Math.atan2(p[2], p[0]), ro = 0.122 * K + 0.25 * (Math.sin(a * 48) > 0 ? 1 : 0);
+  return ext(Math.abs(q - (0.055 * K + ro) / 2) - (ro - 0.055 * K) / 2, p[1], 0.006 * K); };
+gear.he = [5.4, 0.3, 5.4];
+const TL = (x, y, z) => add(TP, [x * K, z * K, -y * K]);       // turret-local metres -> scene
+ring(0.05 * K, 0.108 * K, 0.012 * K, TL(0, 0, 0.006), "y", C.white, {part: 1});
+ring(0.100 * K, 0.106 * K, 0.034 * K, TL(0, 0, 0.029), "y", C.white, {part: 1});
+const prof = [[-0.079, 0.012], [0.100, 0.012], [0.104, 0.030], [0.118, 0.042], [0.142, 0.056], [0.160, 0.070], [0.152, 0.082], [0.110, 0.098],
+  [0.060, 0.112], [0.048, 0.124], [0.040, 0.137], [0.028, 0.143], [0.014, 0.140], [-0.010, 0.128], [-0.045, 0.112], [-0.068, 0.098], [-0.079, 0.082]];
+for (const sy of [-1, 1]) prism(prof.map(([x, z]) => [x * K, z * K]), 0.008 * K, I3, add(TP, [0, 0, -sy * 0.047 * K]), C.white, {part: 1});
+box([0.006 * K, 0.075 * K, 0.086 * K], TL(-0.076, 0, 0.05), C.white, {part: 1});
+box([0.012 * K, 0.012 * K, 0.086 * K], TL(-0.07, 0, 0.112), C.alu, {part: 1});
+// short hood under the wheels (arc), launch angle 48 deg
+const AXL = [0.028, 0.120], RW = 0.036, RM = 1.5 / K, RH = RW + RM - 0.003 + RM + 0.001, A0 = -35, ANG = 48;
+const hoodPts = []; for (let i = 0; i <= 16; i++) { const a = (A0 + (ANG - A0) * i / 16) * Math.PI / 180; hoodPts.push([(AXL[0] + RH * Math.sin(a)) * K, (AXL[1] - RH * Math.cos(a)) * K]); }
+for (let i = 16; i >= 0; i--) { const a = (A0 + (ANG - A0) * i / 16) * Math.PI / 180; hoodPts.push([(AXL[0] + (RH + 0.006) * Math.sin(a)) * K, (AXL[1] - (RH + 0.006) * Math.cos(a)) * K]); }
+prism(hoodPts, 0.086 * K, I3, TP, C.white, {part: 1});
+// two goBILDA Hogback wheels (part 2), notched tread
+const AXW = TL(AXL[0], 0, AXL[1]);
+for (const y of [-0.0145, 0.0145]) {
+  const w = cyl(RW * K, 0.026 * K, TL(AXL[0], y, AXL[1]), "z", C.rubber, {part: 2, sp: 0.24});
+  w.colFn = p => { const d = sub(p, AXW), a = Math.atan2(d[1], d[0]), off = (Math.floor((a + Math.PI) / (Math.PI / 10)) % 2 ? 1 : -1) * 0.22;
+    return Math.hypot(d[0], d[1]) > RW * K - 0.15 && Math.abs(d[2] + y * K + off) < 0.2 && (a * 10 / Math.PI) % 1 < 0.35 ? C.gray : C.rubber; };
+  cyl(0.009 * K, 0.0235 * K, TL(AXL[0], y, AXL[1]), "z", C.alu, {part: 2});
+}
+cyl(0.004 * K, 0.13 * K, AXW, "z", C.alu, {part: 2});
+// motor + belt drive, servos
+cyl(0.018 * K, 0.075 * K, TL(-0.029, 0.093, 0.103), "z", C.dark, {part: 1});
+cyl(0.0185 * K, 0.03 * K, TL(-0.029, 0.10, 0.103), "z", C.yellow, {part: 1});
+for (const [x, z, r] of [[AXL[0], AXL[1], 0.011], [-0.029, 0.103, 0.009]]) cyl(r * K, 0.008 * K, TL(x, -0.058, z), "z", C.alu, {part: 1});
+box([0.022 * K, 0.042 * K, 0.02 * K], TL(-0.088, -0.058, 0.045), C.gray, {part: 1});
+box([0.022 * K, 0.02 * K, 0.04 * K], TL(-0.058, 0.06, 0.014), C.gray, {part: 1});
+
+// ============================================================== BIOBUZZ HIVE (manual 9.6 numbers), red arm = part 6
+const HV = {py: 43.95, tilt: 30, half: 21.45, depth: 12.04, base: -1.36, sh: 7.61, peak: 14, w: 10, sep: 25.5, fw: 49.46, fd: 38.95};
+const HPIV = [72, HV.py, 18];                         // pivot: 6 ft out, red arm 18 in to the robot's right
+const armR = mm(ry(Math.PI), rz(HV.tilt * Math.PI / 180));    // arm-local x along the arm (toward the robot, tilted up)
+const pent = [[-HV.w, HV.base], [HV.w, HV.base], [HV.w, HV.base + HV.sh], [0, HV.base + HV.peak], [-HV.w, HV.base + HV.sh]];
+const CELLR = [[0, 0, -1], [0, 1, 0], [1, 0, 0]];     // prism local (lateral, up, along-arm) -> arm-local
+function arm(lat, color, part, upToRobot) {
+  const R = upToRobot ? armR : mm(ry(Math.PI), rz(-HV.tilt * Math.PI / 180));
+  const at = (s, u, l) => add(add(HPIV, [0, 0, lat]), mv(R, [s, u, l]));
+  for (const s0 of [HV.half - HV.depth / 2, -HV.half + HV.depth / 2]) {
+    prism(pent, HV.depth, mm(R, CELLR), at(s0, 0, 0), C.panel, {part, shell: 0.18, sp: 0.6});
+    for (const e of [-1, 1]) prism(pent, 0.7, mm(R, CELLR), at(s0 + e * (HV.depth / 2 - 0.35), 0, 0), color, {part, shell: 0.55, sp: 0.4});
+  }
+  box([2 * HV.half, 1, 1.5], at(0, HV.base - 0.9, 0), C.frame, {part, R, sp: 0.5});
+  cyl(0.6, 2.4, at(0, 0, 0), "z", C.frame, {part, R});
+  return R;
+}
+const redR = arm(0, C.red, 6, true);
+arm(HV.sep, C.hblue, 0, false);
+const fc = HPIV[2] + HV.sep / 2;
+for (const sl of [-1, 1]) { const z = fc + sl * HV.fw / 2, topP = [HPIV[0], HV.py + 1, z];
+  for (const sf of [-1, 1]) capsule([HPIV[0] + sf * HV.fd / 2, 0.3, z], topP, 0.6, C.frame, {sp: 0.5});
+  capsule([HPIV[0] - HV.fd / 2, 0.6, z], [HPIV[0] + HV.fd / 2, 0.6, z], 0.6, C.frame, {sp: 0.5}); }
+capsule([HPIV[0], HV.py + 1, fc - HV.fw / 2], [HPIV[0], HV.py + 1, fc + HV.fw / 2], 0.6, C.frame, {sp: 0.5});
+
+// ============================================================== floating island: foam tiles on top, rock underneath
+const IC = [34, 0, 12], IR = 78;
+const tiles = prim({f: p => ext(Math.hypot(p[0], p[2]) - IR, p[1], 1), he: [IR, 1, IR], t: [IC[0], -1, IC[2]], col: C.tile, sp: 0.5});
+tiles.sample = () => { const o = [], s = 0.5 * DENS;
+  for (let x = -IR; x <= IR; x += s) for (let z = -IR; z <= IR; z += s) { const jx = x + (rnd() - 0.5) * s, jz = z + (rnd() - 0.5) * s;
+    if (Math.hypot(jx, jz) < IR - 0.3) o.push([IC[0] + jx, 0, IC[2] + jz]); }
+  for (let a = 0; a < 6.283; a += s / IR) for (let y = -1.9; y <= -0.1; y += s) o.push([IC[0] + Math.cos(a) * IR, y, IC[2] + Math.sin(a) * IR]);
+  return o; };
+tiles.colFn = p => { const gx = Math.floor((p[0] + 300) / 24), gz = Math.floor((p[2] + 300) / 24), fx = (p[0] + 300) % 24, fz = (p[2] + 300) % 24;
+  if (p[1] > -0.2 && (fx < 0.45 || fz < 0.45)) return C.tile2.map(v => v * 0.62);
+  return (gx + gz) % 2 ? C.tile : C.tile2; };
+const rock = prim({f: p => { const y = p[1], t = Math.min(1, Math.max(0, (-2 - y) / 58)), rr = IR * Math.pow(1 - t, 0.75) + 2 + 7 * (fbm(p[0] * 0.05, y * 0.05, p[2] * 0.05) - 0.5);
+  return Math.max(Math.hypot(p[0], p[2]) - rr, y + 2, -62 - y) * 0.6; }, he: [IR + 6, 31, IR + 6], t: [IC[0], -31, IC[2]], col: C.rock, sp: 1.1});
+rock.f = (f => p => f(add(p, [0, -31, 0])))(rock.f);   // local frame centred mid-height
+rock.colFn = p => { const n = fbm(p[0] * 0.08, p[1] * 0.08, p[2] * 0.08); return p[1] > -6 ? C.dirt : n > 0.62 ? C.lightRock : C.rock; };
+for (let k = 0; k < 7; k++) { const a = rnd() * 6.28, r = IR + 10 + rnd() * 18;
+  const s = sphere(2 + rnd() * 3.5, [IC[0] + Math.cos(a) * r, -8 - rnd() * 30, IC[2] + Math.sin(a) * r], C.rock, {sp: 0.7});
+  const f0 = s.f; s.f = p => f0(p) + 1.2 * (fbm(p[0] * 0.3 + k, p[1] * 0.3, p[2] * 0.3) - 0.5); }
+// pollen on the tiles (static) + three shot balls (parts 10-12, built at the origin)
+const pollenCol = p0 => p => { const d = norm(sub(p, p0)), a = Math.atan2(d[2], d[0]), b = Math.acos(d[1]);
+  return Math.sin(a * 6) * Math.sin(b * 6) > 0.72 ? col("#5a4205") : C.yellow; };
+for (const [x, z] of [[28, -30], [36, -22], [10, -42], [52, 30], [60, 42], [-30, 34], [-22, 44], [20, 50], [88, -24], [4, 38], [70, -40]]) {
+  const p0 = [x, 1.5, z]; sphere(1.5, p0, C.yellow, {sp: 0.22}).colFn = pollenCol(p0); }
+for (const part of [10, 11, 12]) sphere(1.5, [0, 0, 0], C.yellow, {part, sp: 0.22}).colFn = pollenCol([0, 0, 0]);
+
+// ============================================================== splat painting
+const LIGHT = norm([-0.45, 0.85, -0.35]);
+const GRID = 8, glo = [-60, -70, -80], gn = [Math.ceil(240 / GRID), Math.ceil(150 / GRID), Math.ceil(200 / GRID)];
+const cells = new Map();
+for (const [i, p] of prims.entries()) if (p.part < 10) {
+  for (let a = Math.floor((p.lo[0] - glo[0]) / GRID); a <= Math.floor((p.hi[0] - glo[0]) / GRID); a++)
+    for (let b = Math.floor((p.lo[1] - glo[1]) / GRID); b <= Math.floor((p.hi[1] - glo[1]) / GRID); b++)
+      for (let c = Math.floor((p.lo[2] - glo[2]) / GRID); c <= Math.floor((p.hi[2] - glo[2]) / GRID); c++) {
+        const k = a + "," + b + "," + c; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }
+}
+function scene(p, skip = -1) {        // union of all static-ish shapes near p (for occlusion, AO and hidden-surface tests)
+  const k = Math.floor((p[0] - glo[0]) / GRID) + "," + Math.floor((p[1] - glo[1]) / GRID) + "," + Math.floor((p[2] - glo[2]) / GRID);
+  const list = cells.get(k); if (!list) return GRID * 0.5;
+  let d = GRID * 0.5; for (const i of list) if (i !== skip) { const q = prims[i]; if (p[0] < q.lo[0] || p[1] < q.lo[1] || p[2] < q.lo[2] || p[0] > q.hi[0] || p[1] > q.hi[1] || p[2] > q.hi[2]) continue; d = Math.min(d, q.sdw(p)); }
+  return d;
+}
+function paint() {
+  const P = [], Cc = [], S = [], Pt = [], Rn = [];
+  for (const [pi, q] of prims.entries()) {
+    const he = q.he, area = 8 * (he[0] * he[1] + he[1] * he[2] + he[2] * he[0]);
+    const pre = q.sample ? q.sample() : null;
+    const n = pre ? pre.length : Math.min(60000, Math.max(30, Math.round(area / (q.sp * q.sp) * 0.75)));
+    for (let k = 0; k < n; k++) {
+      let p = pre ? pre[k] : add(q.t, mv(q.R, [(rnd() * 2 - 1) * he[0], (rnd() * 2 - 1) * he[1], (rnd() * 2 - 1) * he[2]]));
+      let d = 0, g;
+      for (let it = 0; it < 5; it++) {        // project onto this shape's surface along its gradient
+        d = q.sdw(p); const e = 0.02;
+        g = norm([q.sdw(add(p, [e, 0, 0])) - q.sdw(sub(p, [e, 0, 0])), q.sdw(add(p, [0, e, 0])) - q.sdw(sub(p, [0, e, 0])), q.sdw(add(p, [0, 0, e])) - q.sdw(sub(p, [0, 0, e]))]);
+        p = sub(p, mul(g, d)); if (Math.abs(d) < 0.01) break;
+      }
+      if (Math.abs(q.sdw(p)) > 0.08) continue;
+      if (q.part < 10 && scene(add(p, mul(g, -0.05)), pi) < -0.12) continue;   // buried inside another shape
+      // baked light: wrap diffuse, soft occlusion along the light, ambient occlusion, cool sky + warm rim
+      const nd = dot(g, LIGHT);
+      let sh = 1; if (q.part < 10) for (let t = 0.6; t < 30; t *= 1.6) { const s = scene(add(p, mul(LIGHT, t))); if (s < 0.05) { sh = 0.35; break; } sh = Math.min(sh, 0.35 + 0.65 * Math.min(1, s * 3 / t)); }
+      let ao = 1; if (q.part < 10) ao = Math.max(0.35, Math.min(1, 0.5 + 0.5 * Math.min(scene(add(p, mul(g, 1.2))) / 1.2, scene(add(p, mul(g, 3))) / 3)));
+      const base = q.colFn ? q.colFn(p) : q.col, j = 0.95 + rnd() * 0.1;
+      const diff = Math.max(0, nd * 0.75 + 0.25), sky = 0.28 + 0.22 * Math.max(0, g[1]), rim = Math.pow(Math.max(0, 1 - Math.abs(g[1])), 3) * 0.12;
+      const L = (sky + diff * sh * 0.95) * ao * j;
+      Cc.push(base[0] * L + rim * 0.9 + 0.03 * diff * sh, base[1] * L + rim * 0.8, base[2] * L + rim * 0.55 + 0.04 * (1 - sh));
+      P.push(...p); S.push(q.sp * (1.55 + rnd() * 0.5)); Pt.push(q.part); Rn.push(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1);
+    }
+  }
+  // pollen dust drifting round the island (part 15, animated in the shader)
+  for (let k = 0; k < 900; k++) { const a = rnd() * 6.28, r = rnd() * 95;
+    P.push(IC[0] + Math.cos(a) * r, 2 + rnd() * 70, IC[2] + Math.sin(a) * r); const w = 0.7 + rnd() * 0.3; Cc.push(1.0 * w, 0.86 * w, 0.45 * w);
+    S.push(0.35 + rnd() * 0.4); Pt.push(15); Rn.push(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1); }
+  return {P, Cc, S, Pt, Rn};
+}
+
+// ============================================================== renderer: splats -> low-res target -> palette + dither pass
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({canvas, antialias: false, preserveDrawingBuffer: new URLSearchParams(location.search).has("rec")});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x0b0f1f, 1);
+const scene3 = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 1, 3000);
+camera.position.set(-84, 46, -66);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(24, 25, 6); controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
+controls.minDistance = 25; controls.maxDistance = 420; controls.maxPolarAngle = Math.PI * 0.62;
+if (EMBED && !FULL) { controls.enableZoom = false; controls.enablePan = false;
+  camera.position.set(-64, 33, -52); controls.target.set(14, 14, 3); }
+if (FULL) {                     // wide card: robot up front, hive behind; scroll-zoom only after you click in, so page scrolling isn't trapped
+  camera.position.set(-74, 38, -60); controls.target.set(20, 20, 5);
+  controls.enableZoom = false;
+  canvas.addEventListener("pointerdown", () => { controls.enableZoom = true; });
+  canvas.addEventListener("pointerleave", () => { controls.enableZoom = false; });
+  document.getElementById("hint").textContent = "drag to spin · click, then scroll to zoom · double-tap to shatter";
+  const tb = document.getElementById("uiToggle");
+  tb.addEventListener("click", () => { const open = document.body.classList.toggle("ui-open"); tb.setAttribute("aria-expanded", open); tb.textContent = open ? "✕ Close" : "⚙ Controls"; });
+}   // the card is about Stinger: robot up front, hive behind
+const parts = Array.from({length: 16}, () => new THREE.Matrix4());
+const splatMat = new THREE.ShaderMaterial({
+  uniforms: {uParts: {value: parts}, uScale: {value: 600}, uSize: {value: 1}, uTime: {value: 0}, uShatter: {value: 0}},
+  vertexShader: `
+    uniform mat4 uParts[16]; uniform float uScale, uSize, uTime, uShatter;
+    attribute vec3 aCol; attribute float aSize, aPart; attribute vec3 aRand; varying vec3 vCol;
+    void main() {
+      int i = int(aPart + 0.5); vec3 p = position;
+      if (i == 15) p += vec3(sin(uTime * 0.3 + aRand.x * 9.0) * 6.0, mod(uTime * (1.2 + aRand.y) + aRand.z * 70.0, 70.0) - 35.0, cos(uTime * 0.27 + aRand.y * 7.0) * 6.0) + vec3(0.0, 35.0, 0.0) * 0.0;
+      vec4 w = (i == 15 ? mat4(1.0) : uParts[i]) * vec4(p, 1.0);
+      w.xyz += aRand * uShatter * 9.0 + vec3(0.0, 1.0, 0.0) * uShatter * 3.0 * (aRand.y + 1.0);
+      vec4 mvp = modelViewMatrix * w; gl_Position = projectionMatrix * mvp;
+      gl_PointSize = clamp(aSize * uSize * (1.0 + uShatter * 0.4) * uScale / -mvp.z, 1.0, uScale * 0.08);
+      vCol = aCol * (i == 15 ? 0.7 + 0.3 * sin(uTime * 3.0 + aRand.x * 20.0) : 1.0);
+    }`,
+  fragmentShader: `
+    varying vec3 vCol;
+    void main() { vec2 d = gl_PointCoord * 2.0 - 1.0; float r2 = dot(d, d); if (r2 > 1.0) discard;
+      float g = exp(-r2 * 2.2); if (g < 0.16) discard; gl_FragColor = vec4(vCol * (0.82 + 0.18 * g), 1.0); }`
+});
+const rt = new THREE.WebGLRenderTarget(4, 4, {minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true});
+const PAL = ["#0b0f1f", "#141a33", "#232b52", "#e9e6dc", "#bdbab2", "#8d8b87", "#5c5c62", "#3a3b42", "#1c1c22", "#2d55c8", "#203fae", "#142670", "#0d1745",
+  "#ffe08a", "#f2c230", "#c99a16", "#7d5d0c", "#7ad9c6", "#3fa594", "#1f6159", "#c8302c", "#8a1f1d", "#4f7be8", "#a9aeb4", "#6f747a",
+  "#7a7e83", "#686c71", "#5a5e63", "#4d5156", "#43474c", "#8a6a4c", "#6b4a35", "#4a3426", "#2b1e16", "#ef6a1c"].map(h => { const n = parseInt(h.slice(1), 16); return new THREE.Vector3((n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); });
+const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms: {tex: {value: rt.texture}, res: {value: new THREE.Vector2(1, 1)}, pal: {value: PAL}, uDither: {value: 1}, uPal: {value: 1}},
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tex; uniform vec2 res; uniform vec3 pal[${PAL.length}]; uniform float uDither, uPal; varying vec2 vUv;
+    float bayer(vec2 p){ int x = int(mod(p.x, 4.0)), y = int(mod(p.y, 4.0)); int i = x + y * 4;
+      float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
+      for (int k = 0; k < 16; k++) if (k == i) return m[k] / 16.0 - 0.47; return 0.0; }
+    void main(){ vec3 c = texture2D(tex, vUv).rgb; if (uPal < 0.5) { gl_FragColor = vec4(c, 1.0); return; }
+      c += bayer(floor(vUv * res)) * 0.055 * uDither;
+      vec3 best = pal[0]; float bd = 1e9;
+      for (int k = 0; k < ${PAL.length}; k++) { vec3 e = c - pal[k]; float d = dot(e * e, vec3(0.3, 0.55, 0.15)); if (d < bd) { bd = d; best = pal[k]; } }
+      gl_FragColor = vec4(best, 1.0); }`,
+  depthTest: false, depthWrite: false}));
+const postScene = new THREE.Scene(); postScene.add(post);
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+// ============================================================== animation: turret tracks, rapid fire x3, hive tips, re-forms
+const ui = {pix: EMBED ? 2 : 3, size: 1, pixel: new URLSearchParams(location.search).get("pixel") === "1", dither: true, play: true, shatter: 0, shatterT: -1};
+const turretAxis = TP, exitLocal = TL((AXL[0] + (RW + RM - 0.003) * Math.sin(ANG * Math.PI / 180)), 0, AXL[1] - (RW + RM - 0.003) * Math.cos(ANG * Math.PI / 180));
+const cellTarget = k => add(add(HPIV, [0, 0, 0]), mv(redR, [HV.half - 3 - 2.6 * (k % 2), HV.base + 2.2, -4 + 4 * k]));
+const aimTarget = add(HPIV, mv(redR, [HV.half, HV.base + 6, 0]));
+const yawTo = Math.atan2(-(aimTarget[2] - TP[2]), aimTarget[0] - TP[0]);
+const T = new THREE.Matrix4(), Rm = new THREE.Matrix4(), Tn = new THREE.Matrix4();
+const pivotRot = (out, piv, axis, ang) => out.copy(T.makeTranslation(piv[0], piv[1], piv[2])).multiply(Rm.makeRotationAxis(axis, ang)).multiply(Tn.makeTranslation(-piv[0], -piv[1], -piv[2]));
+const Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u), spring = u => u >= 1 ? 1 : 1 - Math.exp(-5 * u) * Math.cos(10 * u) * (1 - u);
+const CYCLE = 9.5, FIRES = [1.6, 2.2, 2.8], FLIGHT = 0.75;
+let clock = 0, spin = 0;
+function animate(dt) {
+  clock = (clock + dt) % CYCLE; spin += dt;
+  const t = clock, yaw = yawTo * ease(t / 1.2) * (t < 8.6 ? 1 : 1 - ease((t - 8.6) / 0.8));
+  pivotRot(parts[1], turretAxis, Y, yaw);
+  const fw = new THREE.Matrix4(); pivotRot(fw, AXW, Z, spin * 14); parts[2].copy(parts[1]).multiply(fw);
+  pivotRot(parts[3], B(0.29, 0, 0.075), Z, -spin * 6);
+  pivotRot(parts[4], B(0.185, 0, 0.105), Z, -spin * 7); pivotRot(parts[5], B(0.10, 0, 0.15), Z, -spin * 7);
+  parts[6].identity();     // the hive stays put: three pollen don't tip it (a real HIVE TIP takes more)
+  const ex = new THREE.Vector3(...exitLocal).applyMatrix4(parts[1]);
+  FIRES.forEach((f, k) => {
+    const u = (t - f) / FLIGHT, m = parts[10 + k];
+    if (t < f || t > 8.6) { m.makeScale(0.0001, 0.0001, 0.0001).setPosition(ex); return; }
+    if (u < 1) { const a = [ex.x, ex.y, ex.z], b = cellTarget(k), p = add(add(a, mul(sub(b, a), u)), [0, 26 * 4 * u * (1 - u), 0]);
+      m.makeTranslation(p[0], p[1], p[2]); return; }
+    const c = cellTarget(k); m.copy(parts[6]).multiply(T.makeTranslation(c[0], c[1], c[2]));
+    if (t > 8.2) { const s = Math.max(0.0001, 1 - ease((t - 8.2) / 0.4)); m.multiply(Rm.makeScale(s, s, s)); }
+  });
+}
+
+// ============================================================== wiring
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const pr = renderer.getPixelRatio();
+  rt.setSize(Math.max(1, ui.pixel ? Math.round(w / ui.pix) : Math.round(w * pr)), Math.max(1, ui.pixel ? Math.round(h / ui.pix) : Math.round(h * pr)));
+  post.material.uniforms.res.value.set(rt.width, rt.height);
+  splatMat.uniforms.uScale.value = rt.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+}
+addEventListener("resize", resize);
+const bind = (id, k, fmt) => { const el = document.getElementById(id), o = document.getElementById(id + "O");
+  el.addEventListener("input", () => { ui[k] = +el.value; o.textContent = fmt(ui[k]); resize(); }); };
+bind("pix", "pix", v => v); bind("size", "size", v => v.toFixed(2));
+document.getElementById("pix").value = ui.pix; document.getElementById("pixO").textContent = ui.pix;   // slider matches the mode's default
+const tog = (id, k, after) => document.getElementById(id).addEventListener("click", e => { ui[k] = !ui[k]; e.currentTarget.setAttribute("aria-pressed", ui[k]); after && after(); resize(); });
+tog("bPixel", "pixel"); tog("bDither", "dither"); tog("bPlay", "play");
+document.getElementById("bSpin").addEventListener("click", e => { controls.autoRotate = !controls.autoRotate; e.currentTarget.setAttribute("aria-pressed", controls.autoRotate); });
+document.getElementById("bShatter").addEventListener("click", () => { ui.shatterT = 0; });
+canvas.addEventListener("dblclick", () => { ui.shatterT = 0; });
+let onScreen = true;
+new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; }).observe(canvas);
+if (EMBED) setTimeout(() => { document.getElementById("hint").style.opacity = 0; }, 6000);
+
+setTimeout(() => {
+  const t0 = performance.now(), D = paint();
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(D.P, 3));
+  g.setAttribute("aCol", new THREE.Float32BufferAttribute(D.Cc.map(v => Math.min(1, v)), 3));   // sRGB all the way through
+  g.setAttribute("aSize", new THREE.Float32BufferAttribute(D.S, 1));
+  g.setAttribute("aPart", new THREE.Float32BufferAttribute(D.Pt, 1));
+  g.setAttribute("aRand", new THREE.Float32BufferAttribute(D.Rn, 3));
+  const pts = new THREE.Points(g, splatMat); pts.frustumCulled = false; scene3.add(pts);
+  document.getElementById("count").textContent = (D.S.length).toLocaleString();
+  document.getElementById("loading").remove();
+  window.__splat = {count: D.S.length, ms: Math.round(performance.now() - t0), ui, controls, camera, setClock: v => { clock = v; }};
+  resize();
+  let last = performance.now();
+  renderer.setAnimationLoop(now => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!onScreen || document.hidden) return;      // don't burn battery when nobody can see it
+    frame(window.__fixedDt ?? dt);
+  });
+}, 30);
+function frame(dt) {
+  if (ui.play) animate(dt);
+  splatMat.uniforms.uTime.value += dt;
+  if (ui.shatterT >= 0) { ui.shatterT += dt; const u = ui.shatterT; splatMat.uniforms.uShatter.value = u < 1.2 ? Math.sin(Math.min(1, u / 1.2) * Math.PI / 2) : Math.max(0, 1 - ease((u - 1.6) / 1.4)); if (u > 3.2) { ui.shatterT = -1; splatMat.uniforms.uShatter.value = 0; } }
+  controls.update();
+  post.material.uniforms.uDither.value = ui.dither ? 1 : 0; post.material.uniforms.uPal.value = ui.pixel ? 1 : 0;
+  renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene3, camera);
+  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+}
+window.__frame = frame;
+</script>
+</body>
+</html>
