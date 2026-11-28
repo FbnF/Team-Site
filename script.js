@@ -19,6 +19,9 @@
   let h2hCharts = [];
 
   const TEAM_COLORS = ["#0f172a", "#4f46e5", "#dc2626", "#059669"];
+  // radar on a dark panel: same hues as the table badges, lightened so they read on navy
+  const RADAR_LINE = ["#ffffff", "#9aa8ff", "#ff8fa0", "#6ee7b7"];
+  const RADAR_FILL = ["rgba(255,255,255,0.20)", "rgba(129,140,248,0.22)", "rgba(248,113,113,0.20)", "rgba(52,211,153,0.20)"];
   const TEAM_BG     = [
     "rgba(15,23,42,0.35)",
     "rgba(79,70,229,0.3)",
@@ -50,7 +53,7 @@
           !/^\d{4}-\d{2}-\d{2}$/.test(event.end)) {
         throw new Error("FTC Scout returned invalid event details.");
       }
-      return { ...event, rank: participation.stats?.rank ?? null };
+      return { ...event, rank: participation.stats?.rank ?? null, scout: participation.stats || null };
     }));
     return events.sort((a, b) => a.start.localeCompare(b.start));
   }
@@ -560,7 +563,25 @@
     const bestScore = totalScores.length ? Math.max(...totalScores) : 0;
     const winRate = totalMatches ? (totalWins / totalMatches) * 100 : 0;
 
+    const profile = { matches: 0, total: 0, auto: 0, autoHive: 0, dcHive: 0, tips: 0, flower: 0, garden: 0, park: 0, rp: 0 };
+    for (const event of events) {
+      const st = event.scout, n = st?.qualMatchesPlayed || 0, a = st?.avg;
+      if (!a || !n) continue;
+      profile.matches += n;
+      profile.total += (a.totalPoints || 0) * n;
+      profile.auto += (a.autoPoints || 0) * n;
+      profile.autoHive += (a.autoHivePoints || 0) * n;
+      profile.dcHive += (a.dcHivePoints || 0) * n;
+      profile.tips += (a.tips || 0) * n;
+      profile.flower += (a.dcFlowerPoints || 0) * n;
+      profile.garden += (a.dcGardenPoints || 0) * n;
+      profile.park += ((a.autoParkPoints || 0) + (a.dcParkPoints || 0)) * n;
+      profile.rp += (st.rp || 0) * n;
+    }
+    for (const k of Object.keys(profile)) if (k !== "matches") profile[k] = profile.matches ? round(profile[k] / profile.matches, 1) : 0;
+
     return {
+      profile,
       avgScore: round(avgScore, 1),
       bestScore,
       bestScoreMatch,
@@ -701,31 +722,29 @@
     const labelFr   = n <= 2 ? "1.6fr" : n === 3 ? "1.4fr" : "1.2fr";
     const colStyle  = `${labelFr} ${Array(n).fill("1fr").join(" ")}`;
 
+    const prof = (k, unit = "") => ({
+      display: allTeams.map(t => t.profile && t.profile.matches ? `${t.profile[k]}${unit}` : "N/A"),
+      raw:     allTeams.map(t => t.profile && t.profile.matches ? t.profile[k] : null)
+    });
     const metrics = [
-      {
-        label: "Avg Score",
-        display: allTeams.map(t => t.totalMatches ? String(t.avgScore) : "N/A"),
-        raw:     allTeams.map(t => t.totalMatches ? t.avgScore : null)
-      },
-      {
-        label: "Best Score",
-        display: allTeams.map(t => t.bestScore ? String(t.bestScore) : "N/A"),
-        raw:     allTeams.map(t => t.bestScore || null)
-      },
+      { label: "Avg Score", ...prof("total") },
+      { label: "Auto", ...prof("auto") },
+      { label: "Auto Hive", ...prof("autoHive") },
+      { label: "TeleOp Hive", ...prof("dcHive") },
+      { label: "Hive Tips", ...prof("tips") },
+      { label: "Flower", ...prof("flower") },
+      { label: "Garden", ...prof("garden") },
+      { label: "Park", ...prof("park") },
+      { label: "Ranking Pts", ...prof("rp") },
       {
         label: "Win Rate",
         display: allTeams.map(t => t.totalMatches ? formatPercent(t.winRate) : "N/A"),
         raw:     allTeams.map(t => t.totalMatches ? t.winRate : null)
       },
       {
-        label: "Avg Auto",
-        display: allTeams.map(t => t.totalMatches ? String(t.avgAuto) : "N/A"),
-        raw:     allTeams.map(t => t.totalMatches ? t.avgAuto : null)
-      },
-      {
-        label: "State Record",
-        display: allTeams.map(t => t.stateRecord),
-        raw:     null
+        label: "Best Score",
+        display: allTeams.map(t => t.bestScore ? String(t.bestScore) : "N/A"),
+        raw:     allTeams.map(t => t.bestScore || null)
       }
     ];
 
@@ -768,13 +787,25 @@
     const allTeams  = allCompareTeamStats();
     const allLabels = allCompareLabels();
 
+    const P = t => t.profile || {};
     const axisGetters = [
-      t => t.totalMatches ? t.avgScore : 0,
-      t => t.bestScore || 0,
-      t => t.totalMatches ? t.winRate : 0,
-      t => t.totalMatches ? t.avgAuto : 0
+      t => P(t).total || 0,
+      t => P(t).auto || 0,
+      t => P(t).autoHive || 0,
+      t => P(t).dcHive || 0,
+      t => P(t).tips || 0,
+      t => P(t).flower || 0,
+      t => P(t).garden || 0,
+      t => P(t).park || 0,
+      t => P(t).rp || 0,
+      t => t.totalMatches ? t.winRate : 0
     ];
-    const axisLabels = ["Avg Score", "Best Score", "Win Rate", "Avg Auto"];
+    const axisLabels = ["Avg Score", "Auto", "Auto Hive", "TeleOp Hive", "Hive Tips", "Flower", "Garden", "Park", "Ranking Pts", "Win Rate"];
+    const UNITS = ["", "", "", "", "", "", "", "", "", "%"];
+    // hide spokes nobody has scored on yet (e.g. Flower before endgame scoring starts); they come back once someone does
+    for (let k = axisGetters.length - 1; k >= 0; k--) {
+      if (allTeams.every(t => !axisGetters[k](t))) { axisGetters.splice(k, 1); axisLabels.splice(k, 1); UNITS.splice(k, 1); }
+    }
 
     // Per-axis normalization so all teams fit 0-100
     const normData = allTeams.map(() => []);
@@ -789,50 +820,21 @@
       });
     }
 
-    const valueLabelPlugin = {
-      id: "valueLabel",
-      afterDatasetsDraw(chart) {
-        const { ctx, scales, data } = chart;
-        if (!scales.r) return;
-        const r = scales.r;
-        data.datasets.forEach((ds, di) => {
-          const meta = chart.getDatasetMeta(di);
-          meta.data.forEach((pt, idx) => {
-            const raw = rawData[di][idx];
-            const unit = idx === 2 ? "%" : "";
-            const dx = pt.x - r.xCenter;
-            const dy = pt.y - r.yCenter;
-            const len = Math.sqrt(dx * dx + dy * dy) || 1;
-            const ox = pt.x + (dx / len) * 16;
-            const oy = pt.y + (dy / len) * 16;
-            ctx.save();
-            ctx.font = "bold 10px system-ui, sans-serif";
-            ctx.fillStyle = TEAM_COLORS[di];
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(raw + unit, ox, oy);
-            ctx.restore();
-          });
-        });
-      }
-    };
-
     compareRadarChart = new Chart(radarCtx, {
       type: "radar",
-      plugins: [valueLabelPlugin],
       data: {
         labels: axisLabels,
         datasets: allTeams.map((t, i) => ({
           label: allLabels[i],
           data: normData[i],
           fill: true,
-          backgroundColor: TEAM_BG[i],
-          borderColor: TEAM_COLORS[i],
-          borderWidth: 2.5,
-          pointBackgroundColor: TEAM_COLORS[i],
-          pointBorderColor: "#fff",
-          pointBorderWidth: 1.5,
-          pointRadius: 3,
+          backgroundColor: RADAR_FILL[i],
+          borderColor: RADAR_LINE[i],
+          borderWidth: i === 0 ? 2.5 : 1.8,
+          pointBackgroundColor: RADAR_LINE[i],
+          pointBorderColor: RADAR_LINE[i],
+          pointBorderWidth: 0,
+          pointRadius: 2,
           pointHoverRadius: 5
         }))
       },
@@ -842,7 +844,11 @@
         layout: { padding: { left: 10, right: 10, top: 10, bottom: 10 } },
         animation: { duration: 600, easing: "easeOutQuart" },
         plugins: {
-          legend: { display: false },
+          legend: {
+            display: true,
+            position: "top",
+            labels: { usePointStyle: true, pointStyle: "circle", boxWidth: 8, padding: 14, color: "#dbe7ff", font: { size: 12, weight: "600" } }
+          },
           tooltip: {
             backgroundColor: "rgba(15,23,42,0.97)",
             titleColor: "#f8fafc",
@@ -856,7 +862,7 @@
               label: ctx => {
                 const idx = ctx.dataIndex;
                 const raw = rawData[ctx.datasetIndex][idx];
-                const unit = idx === 2 ? "%" : "";
+                const unit = UNITS[idx];
                 return `  ${ctx.dataset.label}: ${raw}${unit}`;
               }
             }
@@ -865,21 +871,21 @@
         scales: {
           r: {
             min: 0,
-            suggestedMax: 120,
-            ticks: { display: false, backdropColor: "transparent", color: "transparent" },
+            max: 100,
+            ticks: { display: false, stepSize: 25, backdropColor: "transparent", color: "transparent" },
             grid: {
-              color: "rgba(100,116,139,0.2)",
-              lineWidth: 1
+              color: "rgba(203,213,255,0.28)",
+              lineWidth: 1,
+              borderDash: [2, 4]
             },
             angleLines: {
-              color: "rgba(100,116,139,0.25)",
+              color: "rgba(203,213,255,0.18)",
               lineWidth: 1
             },
             pointLabels: {
-              color: "#374151",
-              font: { size: 11, weight: "700" },
-              padding: 14,
-              callback: (label, index) => (index === 1 || index === 3) ? label.split(" ") : label
+              color: "#cfe0ff",
+              font: { size: 12, weight: "600" },
+              padding: 12
             }
           }
         }
