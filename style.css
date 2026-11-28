@@ -118,6 +118,16 @@ canvas {
 }
 
 /* --- HERO AWARDS --- */
+/* awards moved to the hero side column: two compact cards per row */
+.hero-awards-wrap--side {
+    margin-top: 0.75rem;
+}
+
+.hero-awards-wrap--side .hero-award-item {
+    min-width: 0;
+    flex: 1 1 150px;
+}
+
 .hero-awards-wrap {
     margin-bottom: 1.5rem;
 }
@@ -296,17 +306,23 @@ canvas {
 
 /* ── Hero-side Stinger diorama (robot/stinger-splat.html?embed) ── */
 .hero-robot {
-    margin-top: 0.75rem;
+    margin-bottom: 1.5rem;
 }
 
 .robot-card {
     position: relative;
     width: 100%;
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 16 / 10;
     border-radius: 12px;
     overflow: hidden;
     background: #0b0f1f;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+@media (max-width: 768px) {
+    .robot-card {
+        aspect-ratio: 4 / 3;
+    }
 }
 
 .robot-card iframe {

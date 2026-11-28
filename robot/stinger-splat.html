@@ -24,6 +24,10 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px;pointer-events:none}
 @media (max-width:600px){#ui{top:auto;bottom:12px}}
 body.embed #ui{display:none}
+body.full.ui-open #ui{display:block;top:46px;width:min(270px,calc(100% - 24px));padding:10px 12px}
+body.full #ui .sub,body.full #ui h1{display:none}
+#uiToggle{display:none;position:absolute;left:10px;top:10px;font:12px system-ui,sans-serif;padding:5px 10px;border-radius:6px;border:1px solid var(--rule);background:var(--panel);color:var(--fg);cursor:pointer}
+body.full #uiToggle{display:block}
 #hint{position:absolute;right:10px;bottom:8px;font-size:11px;color:#c9cfe0;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none;transition:opacity 1s;display:none}
 body.embed #hint{display:block}
 </style>
@@ -32,6 +36,7 @@ body.embed #hint{display:block}
 <canvas id="c"></canvas>
 <div id="loading">Painting splats…</div>
 <div id="hint">drag to spin · double-tap to shatter</div>
+<button id="uiToggle" type="button" aria-expanded="false">⚙ Controls</button>
 <div id="ui">
   <h1>Stinger · splat diorama</h1>
   <div class="sub">FBNF · Team 21592 · <span id="count">0</span> splats</div>
@@ -53,9 +58,11 @@ import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 
 // embed mode (?embed): compact homepage card: no panel, fewer splats, no scroll-zoom, pauses off screen
-const EMBED = new URLSearchParams(location.search).has("embed");
+// ?embed = small homepage card; ?embed=full = big card with the camera controls and the panel behind a button
+const EMODE = new URLSearchParams(location.search).get("embed"), EMBED = EMODE !== null, FULL = EMODE === "full";
 if (EMBED) document.body.classList.add("embed");
-const DENS = EMBED ? 1.35 : 1;          // spacing multiplier: ~55% of the splats in the card
+if (FULL) document.body.classList.add("full");
+const DENS = FULL ? 1.15 : EMBED ? 1.35 : 1;          // splat spacing multiplier (fewer splats in the cards)
 // ============================================================== tiny vector maths (inches; x = robot forward, y = up, z = robot right)
 const K = 39.37;
 const V = (x, y, z) => [x, y, z];
@@ -307,8 +314,17 @@ camera.position.set(-84, 46, -66);
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(24, 25, 6); controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
 controls.minDistance = 25; controls.maxDistance = 420; controls.maxPolarAngle = Math.PI * 0.62;
-if (EMBED) { controls.enableZoom = false; controls.enablePan = false;
-  camera.position.set(-64, 33, -52); controls.target.set(14, 14, 3); }   // the card is about Stinger: robot up front, hive behind
+if (EMBED && !FULL) { controls.enableZoom = false; controls.enablePan = false;
+  camera.position.set(-64, 33, -52); controls.target.set(14, 14, 3); }
+if (FULL) {                     // wide card: robot up front, hive behind; scroll-zoom only after you click in, so page scrolling isn't trapped
+  camera.position.set(-74, 38, -60); controls.target.set(20, 20, 5);
+  controls.enableZoom = false;
+  canvas.addEventListener("pointerdown", () => { controls.enableZoom = true; });
+  canvas.addEventListener("pointerleave", () => { controls.enableZoom = false; });
+  document.getElementById("hint").textContent = "drag to spin · click, then scroll to zoom · double-tap to shatter";
+  const tb = document.getElementById("uiToggle");
+  tb.addEventListener("click", () => { const open = document.body.classList.toggle("ui-open"); tb.setAttribute("aria-expanded", open); tb.textContent = open ? "✕ Close" : "⚙ Controls"; });
+}   // the card is about Stinger: robot up front, hive behind
 const parts = Array.from({length: 16}, () => new THREE.Matrix4());
 const splatMat = new THREE.ShaderMaterial({
   uniforms: {uParts: {value: parts}, uScale: {value: 600}, uSize: {value: 1}, uTime: {value: 0}, uShatter: {value: 0}},
@@ -394,6 +410,7 @@ addEventListener("resize", resize);
 const bind = (id, k, fmt) => { const el = document.getElementById(id), o = document.getElementById(id + "O");
   el.addEventListener("input", () => { ui[k] = +el.value; o.textContent = fmt(ui[k]); resize(); }); };
 bind("pix", "pix", v => v); bind("size", "size", v => v.toFixed(2));
+document.getElementById("pix").value = ui.pix; document.getElementById("pixO").textContent = ui.pix;   // slider matches the mode's default
 const tog = (id, k, after) => document.getElementById(id).addEventListener("click", e => { ui[k] = !ui[k]; e.currentTarget.setAttribute("aria-pressed", ui[k]); after && after(); resize(); });
 tog("bPixel", "pixel"); tog("bDither", "dither"); tog("bPlay", "play");
 document.getElementById("bSpin").addEventListener("click", e => { controls.autoRotate = !controls.autoRotate; e.currentTarget.setAttribute("aria-pressed", controls.autoRotate); });
