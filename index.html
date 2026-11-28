@@ -94,7 +94,10 @@
 
         <div class="insight-card">
           <span class="insight-label">Best Score</span>
-          <span id="best-score" class="insight-value">--</span>
+          <span class="insight-value-wrap">
+            <span id="best-score" class="insight-value">--</span>
+            <span id="best-score-detail" class="insight-detail"></span>
+          </span>
         </div>
 
         <div class="insight-card">
@@ -171,36 +174,7 @@
     </div>
   </section>
 
-  <section id="charts" class="charts-section">
-    <div class="charts-shell">
-      <div class="section-heading-wrap">
-        <p class="section-kicker">Season Trends</p>
-        <h2 class="section-title">Performance Graphs</h2>
-        <p class="section-subtitle">
-          Alliance scores from our scored qualification matches, not individual-team OPR.
-          Each point is one match; each bar is one event's average. Only completed, scored matches are included.
-        </p>
-      </div>
-
-      <div class="charts-grid charts-grid-compact">
-        <div class="chart-card">
-          <div class="chart-card-header">
-            <h3>Alliance Score by Match</h3>
-          </div>
-          <canvas id="scoreTrendChart"></canvas>
-        </div>
-
-        <div class="chart-card">
-          <div class="chart-card-header">
-            <h3>Average Alliance Score by Event</h3>
-          </div>
-          <canvas id="eventAvgChart"></canvas>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="compare-section" class="content-section alt-section">
+  <section id="compare-section" class="content-section">
     <div class="content-shell">
       <div class="section-heading-wrap">
         <p class="section-kicker">Team Comparison</p>
@@ -232,7 +206,7 @@
     </div>
   </section>
 
-  <section id="sponsors-section" class="content-section">
+  <section id="sponsors-section" class="content-section alt-section">
     <div class="content-shell">
       <div class="section-heading-wrap">
         <p class="section-kicker">Sponsors</p>

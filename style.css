@@ -544,10 +544,15 @@ canvas {
 
 /* --- SPONSOR SECTION --- */
 .sponsor-showcase {
-    display: grid;
-    grid-template-columns: 1.2fr 1fr;
-    gap: 0.2rem;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
+    gap: 2rem 3.5rem;
+    padding: 2rem;
+    background: #ffffff;
+    border: 1px solid #ececec;
+    border-radius: 16px;
 }
 
 .lead-sponsor {
@@ -562,7 +567,7 @@ canvas {
 }
 
 .lead-sponsor img {
-    height: 200px;
+    height: 72px;
     width: auto;
     max-width: 100%;
     object-fit: contain;
@@ -587,7 +592,7 @@ canvas {
 }
 
 .sponsor-grid img {
-    height: 36px;
+    height: 44px;
     width: auto;
     object-fit: contain;
     opacity: 0.85;
@@ -1182,4 +1187,72 @@ canvas {
     .hero-intro .social-button {
         width: auto;
     }
+}
+
+/* --- lower page polish --- */
+.section-subtitle a {
+    color: #00857d;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.section-subtitle a:hover {
+    text-decoration: underline;
+}
+
+.insight-value-wrap {
+    display: flex;
+    flex-direction: column;
+}
+
+.insight-detail {
+    font-size: 0.8rem;
+    color: #6b7280;
+    margin-top: 0.2rem;
+}
+
+@media (min-width: 769px) {
+    .news-updates .latest-list {
+        height: 230px;
+    }
+}
+
+.news-events .feature-card {
+    border-left: 4px solid #00857d;
+    padding: 0.9rem 1.1rem;
+}
+
+.news-events .feature-card h3 {
+    margin-bottom: 0.3rem;
+}
+
+.news-events .feature-card h3 a {
+    color: #111827;
+    text-decoration: none;
+}
+
+.news-events .feature-card h3 a:hover {
+    color: #00857d;
+}
+
+.news-events .feature-card p:first-of-type {
+    color: #00857d;
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.news-events .feature-card p {
+    font-size: 0.92rem;
+}
+
+#sponsors-section .section-heading-wrap {
+    text-align: center;
+}
+
+#sponsors-section .section-subtitle {
+    margin: 0 auto;
+}
+
+.site-footer a {
+    text-decoration: none;
 }

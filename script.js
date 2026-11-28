@@ -79,9 +79,7 @@
       dates.textContent = event.start === event.end
         ? start
         : `${start} - ${dateFormat.format(new Date(`${event.end}T00:00:00Z`))}`;
-      const location = document.createElement("p");
-      location.textContent = [event.venue, event.city, event.state].filter(Boolean).join(", ");
-      card.append(heading, dates, location);
+      card.append(heading, dates);       // no venue / street address on the public site
       root.appendChild(card);
     }
   }
@@ -600,11 +598,10 @@
       setText("win-rate", stats.totalMatches ? formatPercent(stats.winRate) : "N/A");
       setText("win-rate-card", stats.totalMatches ? formatPercent(stats.winRate) : "N/A");
 
+      setText("best-score", stats.bestScoreMatch ? `${stats.bestScore}` : "N/A");
       setText(
-        "best-score",
-        stats.bestScoreMatch
-          ? `${stats.bestScore} (${shortEventName(stats.bestScoreMatch.eventName)} ${stats.bestScoreMatch.label})`
-          : "N/A"
+        "best-score-detail",
+        stats.bestScoreMatch ? `${shortEventName(stats.bestScoreMatch.eventName)} ${stats.bestScoreMatch.label}` : ""
       );
 
       setText("avg-auto", stats.totalMatches ? `${stats.avgAuto}` : "N/A");
@@ -634,10 +631,11 @@
         "win-rate",
         "win-rate-card",
         "best-score",
+        "best-score-detail",
         "avg-auto",
         "league-record",
         "state-record"
-      ].forEach((id) => setText(id, "--"));
+      ].forEach((id) => setText(id, id === "best-score-detail" ? "" : "--"));
     }
   }
 
