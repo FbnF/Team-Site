@@ -80,24 +80,52 @@ canvas {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 2.5rem;
-    align-items: start;
+    gap: 2rem;
+    align-items: center;
 }
 
 .hero-intro {
-    flex: 1 1 560px;
-    max-width: 100%;
+    flex: 1 1 400px;
+    max-width: 760px;
     min-width: 0;
 }
 
-.hero-side {
-    flex: 0 1 360px;
-    max-width: 100%;
+/* centred intro above the Stinger card */
+.hero-content .hero-intro {
+    flex: 1 1 100%;
+    max-width: 860px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.hero-intro .hero-subtext {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.hero-intro .hero-cta,
+.hero-intro .social-buttons {
+    justify-content: center;
+}
+
+.hero-stinger {
+    flex: 1 1 100%;
     min-width: 0;
+}
+
+.robot-caption {
+    margin-top: 0.6rem;
+    font-size: 0.9rem;
+    color: #555;
+}
+
+.robot-card.robot-card--wide {
+    aspect-ratio: 16 / 9;
+    max-height: 640px;
 }
 
 .hero-heading {
-    font-size: 2.8rem;
+    font-size: 3rem;
     margin-bottom: 1.25rem;
     line-height: 1.15;
     font-weight: 800;
@@ -118,14 +146,17 @@ canvas {
 }
 
 /* --- HERO AWARDS --- */
-/* awards moved to the hero side column: two compact cards per row */
-.hero-awards-wrap--side {
-    margin-top: 0.75rem;
+/* awards: one strip under the hero */
+.awards-strip {
+    padding: 1.75rem 2rem;
+    background: #ffffff;
+    border-top: 1px solid #eeeeee;
+    border-bottom: 1px solid #eeeeee;
 }
 
-.hero-awards-wrap--side .hero-award-item {
+.awards-strip .hero-award-item {
+    flex: 1 1 190px;
     min-width: 0;
-    flex: 1 1 150px;
 }
 
 .hero-awards-wrap {
@@ -203,7 +234,7 @@ canvas {
 
 /* --- BUTTONS --- */
 .social-buttons {
-    margin-bottom: 1.2rem;
+    margin-top: 1.25rem;
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
@@ -228,7 +259,36 @@ canvas {
 }
 
 .hero-cta {
-    margin-bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.hero-cta .hero-link-btn {
+    padding: 0.9rem 1.6rem;
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+/* news: latest updates beside upcoming events */
+.news-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: start;
+}
+
+.news-events .feature-grid {
+    grid-template-columns: 1fr;
+}
+
+.insights-grid.insights-grid--8 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.sponsor-cta {
+    margin-top: 1rem;
 }
 
 .main-button {
@@ -305,10 +365,6 @@ canvas {
 }
 
 /* ── Hero-side Stinger diorama (robot/stinger-splat.html?embed) ── */
-.hero-robot {
-    margin-bottom: 1.5rem;
-}
-
 .robot-card {
     position: relative;
     width: 100%;
@@ -1079,3 +1135,51 @@ canvas {
     }
 
     }
+
+/* --- homepage layout: tablets and phones --- */
+@media (max-width: 1024px) {
+    .insights-grid.insights-grid--8 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .news-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .insights-grid.insights-grid--8 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .hero-heading {
+        font-size: 2.1rem;
+    }
+
+    /* stacked hero: sizes come from content, not the desktop flex-basis */
+    .hero-intro {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+
+    .robot-card.robot-card--wide {
+        aspect-ratio: 4 / 3;
+    }
+
+    .awards-strip .hero-awards-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .awards-strip .hero-award-item {
+        flex: none;
+    }
+
+    .hero-intro .social-buttons {
+        flex-direction: row;
+    }
+
+    .hero-intro .social-button {
+        width: auto;
+    }
+}

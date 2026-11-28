@@ -43,15 +43,12 @@ body.embed #hint{display:block}
   <label>Pixel size<input type="range" id="pix" min="1" max="8" step="1" value="3"><output id="pixO">3</output></label>
   <label>Splat size<input type="range" id="size" min="0.3" max="3" step="0.05" value="1"><output id="sizeO">1.00</output></label>
   <div class="row">
-    <button id="bPixel" aria-pressed="true">Pixel art</button>
+    <button id="bPixel" aria-pressed="false">Pixel art</button>
     <button id="bDither" aria-pressed="true">Dither</button>
     <button id="bSpin" aria-pressed="true">Orbit</button>
     <button id="bPlay" aria-pressed="true">Play</button>
     <button id="bShatter">Shatter</button>
   </div>
-  <details><summary>How this is made</summary>
-    <p>No scan and no mesh. Stinger, the field and the hive are written as signed-distance shapes (boxes, cylinders, extruded outlines). Soft splats are laid along their surfaces like brushstrokes with the light baked into each one, then a pixel pass with a tight palette goes on last. The shapes stay rigged, so the turret, Hogbacks and intake move and their splats follow. Turn off Pixel art to see the raw splats; push Splat size to melt it.</p>
-  </details>
 </div>
 <script type="module">
 import * as THREE from "three";
@@ -367,7 +364,7 @@ const postScene = new THREE.Scene(); postScene.add(post);
 const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
 // ============================================================== animation: turret tracks, rapid fire x3, hive tips, re-forms
-const ui = {pix: EMBED ? 2 : 3, size: 1, pixel: true, dither: true, play: true, shatter: 0, shatterT: -1};
+const ui = {pix: EMBED ? 2 : 3, size: 1, pixel: new URLSearchParams(location.search).get("pixel") === "1", dither: true, play: true, shatter: 0, shatterT: -1};
 const turretAxis = TP, exitLocal = TL((AXL[0] + (RW + RM - 0.003) * Math.sin(ANG * Math.PI / 180)), 0, AXL[1] - (RW + RM - 0.003) * Math.cos(ANG * Math.PI / 180));
 const cellTarget = k => add(add(HPIV, [0, 0, 0]), mv(redR, [HV.half - 3 - 2.6 * (k % 2), HV.base + 2.2, -4 + 4 * k]));
 const aimTarget = add(HPIV, mv(redR, [HV.half, HV.base + 6, 0]));
