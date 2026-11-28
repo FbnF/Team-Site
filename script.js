@@ -465,6 +465,8 @@
 
       if (eventIsLeague && eventRank !== null) {
         leagueStats.rank = eventRank;
+        leagueStats.eventCode = event.code;
+        leagueStats.eventName = eventName;
       }
 
       const qualificationMatches = matches
@@ -588,6 +590,7 @@
       scheduleLoaded = true;
       const stats = await computeTeamStats(FTC_CONFIG.team, events);
       ourCachedStats = stats;
+      preloadLeagueLeaders(stats);
 
       setText("league-rank", stats.leagueStats.rank !== null ? `#${stats.leagueStats.rank}` : "N/A");
       setText("state-rank", stats.stateStats.rank !== null ? `#${stats.stateStats.rank}` : "N/A");
@@ -1042,6 +1045,14 @@
       return;
     }
 
+    if (await addCompareTeam(teamNumber)) input.value = "";
+  }
+
+  async function addCompareTeam(teamNumber, quiet = false) {
+    const btn     = document.getElementById("compare-btn");
+    const errorEl = document.getElementById("compare-error");
+    const loadingEl = document.getElementById("compare-loading");
+    if (compareTeams.length >= 3 || compareTeams.some(t => t.number === teamNumber)) return false;
     btn.disabled = true;
     errorEl.hidden = true;
     loadingEl.hidden = false;
@@ -1058,21 +1069,46 @@
       if (!ourCachedStats) {
         errorEl.textContent = "Our stats haven't loaded yet — please wait a moment and try again.";
         errorEl.hidden = false;
-        return;
+        return false;
       }
+      if (compareTeams.length >= 3 || compareTeams.some(t => t.number === teamNumber)) return false;
 
       compareTeams.push({ number: teamNumber, name: teamName, stats: theirStats });
-      input.value = "";
       renderSlots();
       refreshCompare();
+      return true;
 
     } catch (err) {
       loadingEl.hidden = true;
-      errorEl.textContent = `Could not load data for team ${teamNumber}. Check that the number is correct and the team competed in the ${FTC_CONFIG.season} season.`;
-      errorEl.hidden = false;
+      if (!quiet) {
+        errorEl.textContent = `Could not load data for team ${teamNumber}. Check that the number is correct and the team competed in the ${FTC_CONFIG.season} season.`;
+        errorEl.hidden = false;
+      }
       console.error("Compare error:", err);
+      return false;
     } finally {
       btn.disabled = false;
+    }
+  }
+
+  // Default line-up: the top 3 teams ranked ahead of us at the league meet our league rank comes from.
+  async function preloadLeagueLeaders(stats) {
+    const code = stats.leagueStats.eventCode, ourRank = stats.leagueStats.rank;
+    if (!code || !ourRank || ourRank <= 1 || compareTeams.length) return;
+    try {
+      const teams = await scoutFetch(`events/${FTC_CONFIG.season}/${encodeURIComponent(code)}/teams`);
+      const ahead = (Array.isArray(teams) ? teams : [])
+        .filter(t => t.stats && t.stats.rank && t.stats.rank < ourRank && String(t.teamNumber) !== String(FTC_CONFIG.team))
+        .sort((a, b) => a.stats.rank - b.stats.rank)
+        .slice(0, 3);
+      if (!ahead.length) return;
+      setText("compare-default-note", `Showing the top ${ahead.length === 1 ? "team" : ahead.length + " teams"} ahead of us at ${shortEventName(stats.leagueStats.eventName)}. Remove any of them to compare your own picks.`);
+      for (const t of ahead) {
+        if (compareTeams.length >= 3) break;          // a visitor already filled the slots
+        await addCompareTeam(Number(t.teamNumber), true);
+      }
+    } catch (err) {
+      console.error("Default compare line-up:", err);
     }
   }
 

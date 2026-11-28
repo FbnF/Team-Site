@@ -816,7 +816,8 @@ canvas {
 }
 
 .compare-split {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: stretch;
 }
 
@@ -828,7 +829,7 @@ canvas {
 }
 
 .compare-radar-wrap {
-    flex: 0 0 420px;
+    min-width: 0;
     border-left: 1px solid #e5e7eb;
     padding: 1rem 1.5rem;
     display: flex;
@@ -839,7 +840,28 @@ canvas {
 
 .compare-radar-wrap canvas {
     width: 100% !important;
-    height: 380px !important;
+    height: 540px !important;
+}
+
+.compare-note {
+    font-size: 0.9rem;
+    color: #00857d;
+    margin-top: 0.35rem;
+}
+
+@media (max-width: 1024px) {
+    .compare-split {
+        grid-template-columns: 1fr;
+    }
+
+    .compare-radar-wrap {
+        border-left: none;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .compare-radar-wrap canvas {
+        height: 440px !important;
+    }
 }
 
 /* --- COMPARE SLOTS --- */
@@ -1071,14 +1093,14 @@ canvas {
         flex: none;
         border-left: none;
         border-top: 1px solid #e5e7eb;
-        padding: 1rem 1.5rem;
+        padding: 0.75rem 0.25rem;
         width: 100%;
     }
 
     .compare-radar-wrap canvas {
         width: 100% !important;
-        height: 340px !important;
-        max-width: 440px;
+        height: 400px !important;
+        max-width: 520px;
         margin: 0 auto;
         display: block;
     }
