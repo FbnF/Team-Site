@@ -4,54 +4,42 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Building Skills, Sparking Curiosity: A Summer of Onshape</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;600&display=swap">
   <link rel="stylesheet" href="../style.css" />
   <link rel="stylesheet" href="../navbar.css" />
+  <link rel="stylesheet" href="blog.css" />
   <script src="../script.js" defer></script>
 </head>
 <body>
   <div id="navbar-placeholder"></div>
 
-  <main class="hero blog-hero">
-    <div class="hero-content">
-      <div class="hero-intro">
-        <!-- Blog Title -->
-        <!-- TODO: Replace 'Your Blog Title Here' with your actual blog post title -->
-        <h1 class="hero-heading" style="text-align: center;">
-          <span class="highlight">Introduction to CAD: Summer</span>
-        </h1>
+  <main class="blog-hero">
+    <div class="blog-post-wrap">
+      <a href="Blog_main.html" class="back-link">← Back to updates</a>
+      <h1 class="blog-post-title">Introduction to CAD: Summer</h1>
 
-        <!-- Author and Date -->
-        <!-- TODO: Update the image src to your headshot or relevant author image -->
-        <!-- TODO: Replace 'Coach Name | Month Day, Year' with the actual author name and publication date -->
-        <div style="text-align: center; margin-top: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
-          <img src="../Images/Headshots/Snigdha.jpeg" alt="Author" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover;">
-          <img src="../Images/Headshots/Soumik.png" alt="Author" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover;">
-          <span style="font-size: 1rem; color: #444;">| Apr 13, 2025</span>
+      <div class="blog-post-meta">
+        <div class="recap-headshot-row">
+          <img src="../Images/web/Headshots/Snigdha.webp" alt="Author" />
+          <img src="../Images/web/Headshots/Soumik.webp" alt="Author" />
         </div>
+        <span>Apr 13, 2025</span>
+      </div>
 
-        <!-- Spacer -->
-        <div style="height: 1rem;"></div>
-
-        <!-- Summary -->
-        <!-- TODO: Write a concise summary of your blog post here to engage readers -->
-        <p class="hero-subtext" style="text-align: center;">
+      <p class="blog-post-summary">
           Over the summer, F.B.N.F. hosted a three-day CAD workshop to teach younger students the basics of 3D design 
           using Onshape. Through hands-on projects and creative problem-solving, both the students and our team grew 
           their skills—and discovered the power of teaching as a way to inspire the next generation of engineers.
-        </p>
-      </div>
+        
+      </p>
 
-      <div class="hero-latest">
-        <!-- TODO: Replace the image below with an image relevant to your blog post -->
-        <img src="../Images/Blog_Images/CAD_Workshop_2025/CAD_Workshop.jpg" alt="Blog Image" style="width: 100%; border-radius: 10px;" />
-      </div>
+      <img src="../Images/web/CAD_Workshop_2025/CAD_Workshop.webp" alt="Students at the CAD workshop" class="blog-hero-image" />
     </div>
+    <div class="blog-tear"></div>
   </main>
 
-  <!-- Full blog post content -->
-  <!-- TODO: Replace the placeholder paragraphs below with the full content of your blog post -->
-    <section style="max-width: 800px; margin: 2rem auto; font-size: 1rem; line-height: 1.6;">
-
+  <section class="blog-post-content">
       <div style="overflow: hidden; margin-bottom: 1.5rem;">
         <p class="Introducing_CAD">
             During the summer of 2025, F.B.N.F. hosted a three-day CAD workshop to share its knowledge of Onshape, 
@@ -90,7 +78,6 @@
         CAD starting from elementary school. Hosting more workshops like this in the future could make computer-aided design feel 
         less intimidating and more accessible while also inspiring curiosity and creativity in students from an early age. 
       </p>
-
   </section>
 </body>
 </html>

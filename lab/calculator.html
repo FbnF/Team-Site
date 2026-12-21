@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Robot Calculator | FbnF Robotics</title>
+  <meta name="description" content="A graphing calculator for robot math: lifts, arms, gears, launchers, PID and paths.">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../navbar.css?v=2">
+  <link rel="stylesheet" href="lab.css">
+  <script src="../script.js" defer></script>
+  <script type="module" src="js/calc.js"></script>
+</head>
+<body class="lab work flow">
+  <div id="navbar-placeholder"></div>
+  <div class="bar"><a class="back" href="index.html">← All lessons</a><span class="sp"></span><button class="btn" id="share" type="button">Share</button><a class="btn" href="code.html">Code Lab</a></div>
+  <main class="two">
+    <div class="side">
+      <h1>Robot Calculator</h1>
+      <p>Pick a mechanism or start blank. Move a slider and the graph follows.</p>
+      <select class="pick" id="sheet" aria-label="Choose a sheet"></select>
+      <div class="exprs" id="ex"></div>
+      <p style="margin-top:.8rem"><button class="btn" id="add" type="button">Add a line</button> <button class="btn" id="again" type="button">Start this sheet over</button></p>
+    </div>
+    <div class="work2">
+      <div class="g2"><canvas id="g" role="img" aria-label="Graph"></canvas><div class="tip" id="tip" hidden></div><div class="zoom"><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zout" type="button" aria-label="Zoom out">−</button><button class="btn" id="zhome" type="button" aria-label="Reset the view">⌂</button></div></div>
+      <div class="about" id="about"></div>
+    </div>
+  </main>
+</body>
+</html>

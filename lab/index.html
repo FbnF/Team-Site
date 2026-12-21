@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Code Lab | FbnF Robotics</title>
+  <meta name="description" content="Learn FTC robot programming in your browser. Write real Java, watch a simulated robot run it, build your own robot and work out the math.">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../navbar.css?v=2">
+  <link rel="stylesheet" href="lab.css">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
+  <script src="../script.js" defer></script>
+  <script type="module" src="js/hub.js"></script>
+</head>
+<body class="lab">
+  <div id="navbar-placeholder"></div>
+  <section class="hub-hero">
+    <div class="content-shell">
+      <div>
+        <h1>Write robot code. Watch it drive.</h1>
+        <p>Our team's programming guides, turned into lessons you do right here. It's the same Java we run at competitions, and there is nothing to install.</p>
+        <div class="hub-cta"><a class="btn primary" id="start" href="code.html#hello">Start the first lesson</a><a class="btn" href="code.html#sandbox">Open the sandbox</a></div>
+      </div>
+      <div class="demo">
+        <div class="stage"><div class="view" id="view"></div><div class="msg3d" id="msg3d">Loading the robot…</div></div>
+        <pre><code style="background:none;padding:0">drive.actionBuilder(startPose)
+    .splineTo(new Vector2d(<input class="in" id="dx" type="number" value="10" min="-50" max="50" aria-label="x">, <input class="in" id="dy" type="number" value="24" min="-50" max="50" aria-label="y">), Math.toRadians(<input class="in" id="da" type="number" value="90" min="-360" max="360" aria-label="Angle in degrees">))
+    .build();</code></pre>
+        <div class="run"><button class="btn primary" id="run" type="button">Run it</button><span id="say" role="status">Change a number, then run it.</span></div>
+      </div>
+    </div>
+  </section>
+  <section class="content-section"><div class="content-shell">
+    <div class="section-heading-wrap"><h2 class="section-title">Lessons</h2><p class="section-subtitle">Go in order if you're new. Each one ends with a check that runs your code on a test robot. Your progress saves on this device.</p></div>
+    <div class="tracks" id="tracks"></div>
+  </div></section>
+  <section class="content-section alt-section"><div class="content-shell">
+    <div class="section-heading-wrap"><h2 class="section-title">Build and calculate</h2></div>
+    <div class="tools">
+      <a class="tool" href="builder.html"><h3>Robot Builder</h3><p>Pick a base, wheels and mechanisms, bolt on your own parts, and see if it fits in 18 inches. Then write the code that drives that exact robot.</p><div class="lk"><span>Build a robot</span></div></a>
+      <a class="tool" href="calculator.html"><h3>Robot Calculator</h3><p>A graphing calculator with sliders. Start blank, or open a sheet for lifts, arms, gears, launchers, PID or paths. Useful whatever this season's game is.</p><div class="lk"><span>Open the calculator</span></div></a>
+      <div class="tool"><h3>Take apart a real one</h3><p>See how our robots work from the inside: intake, transfer, turret and launch, with the math behind every shot.</p><div class="lk"><a href="https://kimnggnmik.github.io/pollinator-robot/stinger.html" target="_blank" rel="noopener">Stinger</a><a href="https://kimnggnmik.github.io/pollinator-robot/" target="_blank" rel="noopener">Pollinator</a><a href="https://kimnggnmik.github.io/pollinator-robot/draftpad.html" target="_blank" rel="noopener">Draftpad (draw parts with code)</a></div></div>
+    </div>
+  </div></section>
+  <footer class="site-footer"><div class="content-shell footer-shell"><div><h3>Fast but not Furious</h3><p>FTC Team #21592</p></div><div class="footer-links"><a href="../updates/Blog_main.html">Updates</a><a href="https://www.youtube.com/@FastButNotFuriousFTC21592" target="_blank" rel="noopener">YouTube</a></div></div></footer>
+</body>
+</html>

@@ -6,6 +6,8 @@
   <title>Meet the Team | FbnF Robotics</title>
   <link rel="stylesheet" href="../style.css" />
   <link rel="stylesheet" href="../navbar.css" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;600&display=swap">
   <link rel="stylesheet" href="team.css" />
   <script src="../script.js" defer></script>
   <script src="team-members.js" defer></script>
@@ -15,165 +17,214 @@
   <div id="navbar-placeholder"></div>
 
   <!-- Hero Banner -->
-  <section class="team-hero team-hero--splat">
+  <section class="team-hero">
     <div class="team-hero-inner">
-      <span class="team-hero-badge">FTC Team #21592</span>
+      <p class="team-hero-tag">FTC Team #21592</p>
       <h1>Meet the Team</h1>
-      <p>The engineers, coders, and builders behind <strong>Fast but not Furious</strong></p>
-    </div>
-    <figure class="team-splat" aria-label="Team members shown one after another as splat portraits">
-      <canvas id="team-splat-canvas"></canvas>
-      <figcaption>
+      <p class="team-hero-line">The engineers, coders, and builders behind <strong>Fast but not Furious</strong></p>
+      <div class="team-splat-caption" aria-hidden="true">
         <span class="team-splat-name"></span>
+        <span class="team-splat-lead"></span>
         <span class="team-splat-roles"></span>
-      </figcaption>
-    </figure>
+      </div>
+    </div>
+    <div class="team-splat-spot"></div>
+    <canvas id="team-splat-canvas" role="img" aria-label="Portraits of everyone on the team, one after another"></canvas>
+    <div class="team-hero-tear"></div>
   </section>
 
   <main>
 
     <!-- ── Team Members ── -->
-    <section class="team-section">
+    <section class="team-section team-section--posters">
       <div class="team-shell">
         <h2 class="team-section-title"><span>Team Members</span></h2>
 
-        <div class="team-roster">
+        <div class="banners">
 
-          <article class="member">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Anagha.png" alt="Anagha">
+          <article class="banner banner--split" data-photo="../Images/Headshots/Anagha.png" id="anagha" style="--c: #17929b; --w: 2.94">
+            <div class="banner-art">
+              <div class="banner-bg"><div class="banner-tear" aria-hidden="true"><span>ANAGHA</span></div></div>
+              <h3 class="banner-name" data-name="ANAGHA">Anagha</h3>
+              <img class="banner-cut" src="../Images/team/anagha.webp?v=2" alt="Anagha" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Anagha</h3>
-            <ul class="member-roles">
-              <li>Mechanical</li><li>Driver</li>
-            </ul>
-            <div class="member-badge">Leadership Award Finalist (25/26)</div>
+            <div class="banner-info">
+              <p class="banner-lead"><span aria-hidden="true">Anagha, </span>Team Captain</p>
+              <ul class="banner-roles"><li>Mechanical</li><li>Driver</li></ul>
+              <p class="banner-award">Leadership Award Finalist (25/26)</p>
+            </div>
           </article>
 
-          <article class="member">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Arnav.jpg" alt="Arnav">
+          <article class="banner banner--dark" data-photo="../Images/Headshots/Keaton.jpg" id="keaton" style="--c: #05414d; --w: 2.74">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="KEATON">Keaton</h3>
+              <img class="banner-cut" src="../Images/team/keaton.webp?v=2" alt="Keaton" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Arnav</h3>
-            <ul class="member-roles">
-              <li>Mechanical</li>
-              <li>CAD</li>
-              <li>Drive Coach</li>
-            </ul>
+            <div class="banner-info">
+              <p class="banner-lead"><span aria-hidden="true">Keaton, </span>Mechanical &amp; CAD Lead</p>
+              <ul class="banner-roles"><li>Mechanical</li><li>CAD</li><li>Driver</li></ul>
+            </div>
           </article>
 
-          <article class="member">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Arvin.jpg" alt="Arvin">
+          <article class="banner banner--tilt" data-photo="../Images/Headshots/Joseph.jpg" id="joseph" style="--c: #17929b; --w: 2.8">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="JOSEPH">Joseph</h3>
+              <img class="banner-cut" src="../Images/team/joseph.webp?v=2" alt="Joseph" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Arvin</h3>
-            <ul class="member-roles">
-              <li>Programmer</li>
-              <li>Driver</li>
-            </ul>
+            <div class="banner-info">
+              <p class="banner-lead"><span aria-hidden="true">Joseph, </span>Programming Lead</p>
+              <ul class="banner-roles"><li>Programmer</li><li>CAD</li><li>Mechanical</li></ul>
+            </div>
           </article>
 
-          <article class="member">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Esther.jpg" alt="Esther">
+          <article class="banner banner--band" data-photo="../Images/Headshots/Vyom.jpeg" id="vyom" style="--c: #235c97; --w: 2.15">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="VYOM">Vyom</h3>
+              <img class="banner-cut" src="../Images/team/vyom.webp?v=2" alt="Vyom" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Esther</h3>
-            <ul class="member-roles">
-              <li>Programmer</li>
-              <li>Outreach</li>
-              <li>Driver</li>
-            </ul>
+            <div class="banner-info">
+              <p class="banner-lead"><span aria-hidden="true">Vyom, </span>Strategy Lead</p>
+              <ul class="banner-roles"><li>Mechanical</li><li>CAD</li><li>Programmer</li><li>Driver</li></ul>
+            </div>
           </article>
 
-          <article class="member">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Joseph.jpg" alt="Joseph" style="object-position: 0% 25%;">
+          <article class="banner banner--frame" data-photo="../Images/Headshots/Olivia.png" id="olivia" style="--c: #17929b; --w: 2.29">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="OLIVIA">Olivia</h3>
+              <img class="banner-cut" src="../Images/team/olivia.webp?v=2" alt="Olivia" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Joseph</h3>
-            <ul class="member-roles">
-              <li>Programmer</li><li>3D Modeling</li>
-            </ul>
+            <div class="banner-info">
+              <p class="banner-lead"><span aria-hidden="true">Olivia, </span>Outreach Lead</p>
+              <ul class="banner-roles"><li>Mechanical</li><li>Programmer</li><li>Outreach</li></ul>
+              <p class="banner-award">Leadership Award Finalist (25/26)<br>FRC Team: Titan Robotics #2022</p>
+            </div>
           </article>
 
-          <article class="member">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Keaton.jpg" alt="Keaton">
+          <article class="banner banner--duo" data-photo="../Images/Headshots/Arnav.jpg" id="arnav" style="--c: #05414d; --w: 2.39">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <img class="banner-shadow" src="../Images/team/arnav.webp?v=2" alt="" width="1024" height="700" loading="lazy">
+              <h3 class="banner-name" data-name="ARNAV">Arnav</h3>
+              <img class="banner-cut" src="../Images/team/arnav.webp?v=2" alt="Arnav" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Keaton</h3>
-            <ul class="member-roles">
-              <li>Mechanical</li><li>Driver</li>
-            </ul>
+            <div class="banner-info">
+              <p class="banner-lead" aria-hidden="true">Arnav</p>
+              <ul class="banner-roles"><li>Mechanical</li><li>CAD</li><li>Drive Coach</li></ul>
+            </div>
           </article>
 
-          <article class="member">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Mark.jpg" alt="Mark">
+          <article class="banner banner--echo" data-photo="../Images/Headshots/Mark.jpg" id="mark" style="--c: #235c97; --w: 2.18">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="MARK">Mark</h3>
+              <img class="banner-cut" src="../Images/team/mark.webp?v=2" alt="Mark" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Mark</h3>
-            <ul class="member-roles">
-              <li>Mechanical</li><li>CAD</li>
-            </ul>
+            <div class="banner-info">
+              <p class="banner-lead" aria-hidden="true">Mark</p>
+              <ul class="banner-roles"><li>Mechanical</li><li>CAD</li></ul>
+            </div>
           </article>
 
-          <article class="member">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Nethraa.jpeg" alt="Nethraa">
+          <article class="banner banner--dark" data-photo="../Images/Headshots/Shobhit.jpg" id="shobhit" style="--c: #05414d; --w: 3.05">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="SHOBHIT">Shobhit</h3>
+              <img class="banner-cut" src="../Images/team/shobhit.webp?v=2" alt="Shobhit" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Nethraa</h3>
-            <ul class="member-roles">
-              <li>Mechanical</li><li>Outreach</li>
-            </ul>
+            <div class="banner-info">
+              <p class="banner-lead" aria-hidden="true">Shobhit</p>
+              <ul class="banner-roles"><li>CAD</li><li>Mechanical</li></ul>
+            </div>
           </article>
 
-          <article class="member">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Olivia.png" alt="Olivia">
+          <article class="banner banner--split" data-photo="../Images/Headshots/Nethraa.jpeg" id="nethraa" style="--c: #235c97; --w: 3.25">
+            <div class="banner-art">
+              <div class="banner-bg"><div class="banner-tear" aria-hidden="true"><span>NETHRAA</span></div></div>
+              <h3 class="banner-name" data-name="NETHRAA">Nethraa</h3>
+              <img class="banner-cut" src="../Images/team/nethraa.webp?v=2" alt="Nethraa" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Olivia</h3>
-            <ul class="member-roles">
-              <li>Mechanical</li><li>Programmer</li><li>Outreach</li>
-            </ul>
-            <div class="member-badge">Leadership Award Finalist (25/26)</div>
-            <div class="member-badge-context">FRC Team: Titan Robotics #2022</div>
+            <div class="banner-info">
+              <p class="banner-lead" aria-hidden="true">Nethraa</p>
+              <ul class="banner-roles"><li>Mechanical</li><li>Outreach</li></ul>
+            </div>
           </article>
 
-          <article class="member">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Shobhit.jpg" alt="Shobhit">
+          <article class="banner banner--band" data-photo="../Images/Headshots/Vanee.jpg" id="vanee" style="--c: #17929b; --w: 2.26">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="VANEE">Vanee</h3>
+              <img class="banner-cut" src="../Images/team/vanee.webp?v=2" alt="Vanee" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Shobhit</h3>
-            <ul class="member-roles">
-              <li>CAD</li>
-            </ul>
+            <div class="banner-info">
+              <p class="banner-lead" aria-hidden="true">Vanee</p>
+              <ul class="banner-roles"><li>Mechanical</li><li>Social Media</li></ul>
+            </div>
           </article>
 
-          <article class="member">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Snigdha.jpeg" alt="Snigdha">
+          <article class="banner banner--frame" data-photo="../Images/Headshots/Arvin.jpg" id="arvin" style="--c: #05414d; --w: 2.16">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="ARVIN">Arvin</h3>
+              <img class="banner-cut" src="../Images/team/arvin.webp?v=2" alt="Arvin" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Snigdha</h3>
-            <ul class="member-roles">
-              <li>Mechanical</li><li>Programmer</li><li>CAD</li><li>Human Player</li>
-            </ul>
-          </article>
-          <article class="member">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Vanee.jpg" alt="Vanee" style="object-position: 0% 15%;">
+            <div class="banner-info">
+              <p class="banner-lead" aria-hidden="true">Arvin</p>
+              <ul class="banner-roles"><li>Programmer</li><li>Driver</li><li>Social Media</li></ul>
             </div>
-            <h3 class="member-name">Vanee</h3>
-            <ul class="member-roles">
-              <li>Mechanical</li><li>Finance</li>
-            </ul>
           </article>
 
-          <article class="member">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Vyom.jpeg" alt="Vyom" style="object-position: 0% 15%;">
+          <article class="banner banner--tilt" data-photo="../Images/Headshots/Esther.jpg" id="esther" style="--c: #235c97; --w: 2.66">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="ESTHER">Esther</h3>
+              <img class="banner-cut" src="../Images/team/esther.webp?v=2" alt="Esther" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Vyom</h3>
-            <ul class="member-roles">
-              <li>Programmer</li><li>Driver</li>
-            </ul>
+            <div class="banner-info">
+              <p class="banner-lead" aria-hidden="true">Esther</p>
+              <ul class="banner-roles"><li>Programmer</li><li>Outreach</li><li>Driver</li></ul>
+            </div>
+          </article>
+
+          <article class="banner banner--duo" data-photo="../Images/Headshots/Snigdha.jpeg" id="snigdha" style="--c: #17929b; --w: 3.15">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <img class="banner-shadow" src="../Images/team/snigdha.webp?v=2" alt="" width="1024" height="700" loading="lazy">
+              <h3 class="banner-name" data-name="SNIGDHA">Snigdha</h3>
+              <img class="banner-cut" src="../Images/team/snigdha.webp?v=2" alt="Snigdha" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
+            </div>
+            <div class="banner-info">
+              <p class="banner-lead" aria-hidden="true">Snigdha</p>
+              <ul class="banner-roles"><li>Mechanical</li><li>Programmer</li><li>CAD</li><li>Human Player</li></ul>
+            </div>
+          </article>
+
+          <article class="banner banner--echo" id="tristan" style="--c: #555c63; --w: 2.93">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="TRISTAN">Tristan</h3>
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
+            </div>
+            <div class="banner-info">
+              <p class="banner-lead" aria-hidden="true">Tristan</p>
+              <ul class="banner-roles"><li>Mechanical</li><li>CAD</li><li>Driver</li></ul>
+            </div>
           </article>
 
         </div>
@@ -181,108 +232,150 @@
     </section>
 
     <!-- ── Coaches & Mentors ── -->
-    <section class="team-section team-section--alt">
+    <section class="team-section team-section--posters">
       <div class="team-shell">
         <h2 class="team-section-title"><span>Coaches &amp; Mentors</span></h2>
 
-        <div class="team-roster">
+        <div class="banners">
 
-          <article class="member member--coach">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Coach_Jay.jpg" alt="Coach Jay" style="object-position: 50% 20%;">
+          <article class="banner banner--dark" data-photo="../Images/Headshots/Coach_Jay.jpg" id="jay" style="--c: #05414d; --w: 1.37">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="JAY">Jay</h3>
+              <img class="banner-cut" src="../Images/team/coach_jay.webp" alt="Coach Jay" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Coach Jay</h3>
-            <ul class="member-roles"><li>Head Coach</li></ul>
-          </article>
-
-          <article class="member member--coach">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Coach_Lin.jpg" alt="Coach Lin">
+            <div class="banner-info">
+              <p class="banner-lead"><span aria-hidden="true">Jay, </span>Head Coach</p>
             </div>
-            <h3 class="member-name">Coach Lin</h3>
-            <ul class="member-roles"><li>Head Coach</li></ul>
           </article>
 
-          <article class="member member--coach">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Coach_Albert.jpg" alt="Coach Albert">
+          <article class="banner banner--band" data-photo="../Images/Headshots/Coach_Lin.jpg" id="lin" style="--c: #17929b; --w: 1.12">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="LIN">Lin</h3>
+              <img class="banner-cut" src="../Images/team/coach_lin.webp" alt="Coach Lin" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Coach Albert</h3>
-            <ul class="member-roles"><li>Coach</li></ul>
+            <div class="banner-info">
+              <p class="banner-lead"><span aria-hidden="true">Lin, </span>Head Coach</p>
+            </div>
           </article>
 
-          <article class="member member--coach">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Coach_Rachel.jpg" alt="Coach Rachel">
+          <article class="banner banner--tilt" data-photo="../Images/Headshots/Coach_Albert.jpg" id="albert" style="--c: #235c97; --w: 2.65">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="ALBERT">Albert</h3>
+              <img class="banner-cut" src="../Images/team/coach_albert.webp" alt="Coach Albert" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Coach Rachel</h3>
-            <ul class="member-roles"><li>Coach</li></ul>
-          </article>
-          
-          <article class="member member--coach">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Coach_Sidd.jpg" alt="Coach Sidd">
+            <div class="banner-info">
+              <p class="banner-lead"><span aria-hidden="true">Albert, </span>Coach</p>
             </div>
-            <h3 class="member-name">Coach Sidd</h3>
-            <ul class="member-roles"><li>Coach</li></ul>
           </article>
 
-          <article class="member member--coach">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Coach_Suresh.jpg" alt="Coach Suresh">
+          <article class="banner banner--split" data-photo="../Images/Headshots/Coach_Rachel.jpg" id="rachel" style="--c: #17929b; --w: 2.74">
+            <div class="banner-art">
+              <div class="banner-bg"><div class="banner-tear" aria-hidden="true"><span>RACHEL</span></div></div>
+              <h3 class="banner-name" data-name="RACHEL">Rachel</h3>
+              <img class="banner-cut" src="../Images/team/coach_rachel.webp" alt="Coach Rachel" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Coach Suresh</h3>
-            <ul class="member-roles"><li>Coach</li></ul>
+            <div class="banner-info">
+              <p class="banner-lead"><span aria-hidden="true">Rachel, </span>Coach</p>
+            </div>
           </article>
+
+          <article class="banner banner--echo" data-photo="../Images/Headshots/Coach_Sidd.jpg" id="sidd" style="--c: #05414d; --w: 1.67">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="SIDD">Sidd</h3>
+              <img class="banner-cut" src="../Images/team/coach_sidd.webp" alt="Coach Sidd" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
+            </div>
+            <div class="banner-info">
+              <p class="banner-lead"><span aria-hidden="true">Sidd, </span>Coach</p>
+            </div>
+          </article>
+
+          <article class="banner banner--frame" data-photo="../Images/Headshots/Coach_Suresh.jpg" id="suresh" style="--c: #235c97; --w: 2.78">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="SURESH">Suresh</h3>
+              <img class="banner-cut" src="../Images/team/coach_suresh.webp" alt="Coach Suresh" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
+            </div>
+            <div class="banner-info">
+              <p class="banner-lead"><span aria-hidden="true">Suresh, </span>Coach</p>
+            </div>
+          </article>
+
         </div>
       </div>
     </section>
 
-        <!-- ── Alumni ── -->
-    <section class="team-section">
+    <!-- ── Alumni ── -->
+    <section class="team-section team-section--posters">
       <div class="team-shell">
         <h2 class="team-section-title"><span>Alumni</span></h2>
 
-        <!-- Fixed: Added class="team-roster" -->
-        <div class="team-roster">
+        <div class="banners">
 
-          <!-- Fixed: Changed opening <div> to <article> -->
-          <article class="member member--alumni">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Soumik.png" alt="Soumik">
+          <article class="banner banner--split" data-photo="../Images/Headshots/Soumik.png" id="soumik" style="--c: #235c97; --w: 2.87">
+            <div class="banner-art">
+              <div class="banner-bg"><div class="banner-tear" aria-hidden="true"><span>SOUMIK</span></div></div>
+              <h3 class="banner-name" data-name="SOUMIK">Soumik</h3>
+              <img class="banner-cut" src="../Images/team/soumik.webp" alt="Soumik" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Soumik</h3>
-            <ul class="member-roles">
-              <li>Mechanical</li><li>3D Design</li><li>Driver</li>
-            </ul>
-            <p class="member-note">Graduated end of 25/26 season</p>
+            <div class="banner-info">
+              <p class="banner-lead" aria-hidden="true">Soumik</p>
+              <ul class="banner-roles"><li>Mechanical</li><li>3D Design</li><li>Driver</li></ul>
+              <p class="banner-award">Graduated end of 25/26 season</p>
+            </div>
           </article>
 
-          <article class="member member--alumni">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Jai.jpg" alt="Jai" style="object-position: 0% 15%;">
+          <article class="banner banner--dark" data-photo="../Images/Headshots/Jai.jpg" id="jai" style="--c: #17929b; --w: 1.18">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="JAI">Jai</h3>
+              <img class="banner-cut" src="../Images/team/jai.webp" alt="Jai" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Jai</h3>
-            <ul class="member-roles"><li>Programmer</li></ul>
-            <p class="member-note">Graduated end of 25/26 season</p>
+            <div class="banner-info">
+              <p class="banner-lead" aria-hidden="true">Jai</p>
+              <ul class="banner-roles"><li>Programmer</li></ul>
+              <p class="banner-award">Graduated end of 25/26 season</p>
+            </div>
           </article>
 
-          <article class="member member--alumni">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Mahek.jpg" alt="Mahek">
+          <article class="banner banner--duo" data-photo="../Images/Headshots/Mahek.jpg" id="mahek" style="--c: #05414d; --w: 2.61">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <img class="banner-shadow" src="../Images/team/mahek.webp" alt="" width="1024" height="700" loading="lazy">
+              <h3 class="banner-name" data-name="MAHEK">Mahek</h3>
+              <img class="banner-cut" src="../Images/team/mahek.webp" alt="Mahek" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Mahek</h3>
-            <ul class="member-roles"><li>Mechanical</li><li>Outreach</li></ul>
-            <p class="member-note">Graduated end of 25/26 season</p>
+            <div class="banner-info">
+              <p class="banner-lead" aria-hidden="true">Mahek</p>
+              <ul class="banner-roles"><li>Mechanical</li><li>Outreach</li></ul>
+              <p class="banner-award">Graduated end of 25/26 season</p>
+            </div>
           </article>
 
-          <article class="member member--alumni">
-            <div class="member-photo">
-              <img src="../Images/Headshots/Sophia.png" alt="Sophia">
+          <article class="banner banner--tilt" data-photo="../Images/Headshots/Sophia.png" id="sophia" style="--c: #17929b; --w: 2.63">
+            <div class="banner-art">
+              <div class="banner-bg"></div>
+              <h3 class="banner-name" data-name="SOPHIA">Sophia</h3>
+              <img class="banner-cut" src="../Images/team/sophia.webp" alt="Sophia" width="1024" height="700" loading="lazy">
+              <p class="banner-tag" aria-hidden="true">FTC Team #21592</p>
             </div>
-            <h3 class="member-name">Sophia</h3>
-            <ul class="member-roles"><li>Programmer</li><li>3D Design</li></ul>
-            <p class="member-note">Graduated end of 24/25 season</p>
+            <div class="banner-info">
+              <p class="banner-lead" aria-hidden="true">Sophia</p>
+              <ul class="banner-roles"><li>Programmer</li><li>3D Design</li></ul>
+              <p class="banner-award">Graduated end of 24/25 season</p>
+            </div>
           </article>
 
         </div>

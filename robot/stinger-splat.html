@@ -59,7 +59,7 @@ import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 const EMODE = new URLSearchParams(location.search).get("embed"), EMBED = EMODE !== null, FULL = EMODE === "full";
 if (EMBED) document.body.classList.add("embed");
 if (FULL) document.body.classList.add("full");
-const DENS = FULL ? 1.15 : EMBED ? 1.35 : 1;          // splat spacing multiplier (fewer splats in the cards)
+const DENS = FULL ? (innerWidth < 600 ? 1.7 : 1.15) : EMBED ? 1.35 : 1;          // splat spacing multiplier (fewer splats in the cards, fewer still on phones)
 // ============================================================== tiny vector maths (inches; x = robot forward, y = up, z = robot right)
 const K = 39.37;
 const V = (x, y, z) => [x, y, z];
@@ -253,26 +253,31 @@ for (const part of [10, 11, 12]) sphere(1.5, [0, 0, 0], C.yellow, {part, sp: 0.2
 // ============================================================== splat painting
 const LIGHT = norm([-0.45, 0.85, -0.35]);
 const GRID = 8, glo = [-60, -70, -80], gn = [Math.ceil(240 / GRID), Math.ceil(150 / GRID), Math.ceil(200 / GRID)];
-const cells = new Map();
+const cells = new Map(), cellKey = (a, b, c) => ((a + 512) * 1024 + b + 512) * 1024 + c + 512;
 for (const [i, p] of prims.entries()) if (p.part < 10) {
   for (let a = Math.floor((p.lo[0] - glo[0]) / GRID); a <= Math.floor((p.hi[0] - glo[0]) / GRID); a++)
     for (let b = Math.floor((p.lo[1] - glo[1]) / GRID); b <= Math.floor((p.hi[1] - glo[1]) / GRID); b++)
       for (let c = Math.floor((p.lo[2] - glo[2]) / GRID); c <= Math.floor((p.hi[2] - glo[2]) / GRID); c++) {
-        const k = a + "," + b + "," + c; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }
+        const k = cellKey(a, b, c); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }
 }
 function scene(p, skip = -1) {        // union of all static-ish shapes near p (for occlusion, AO and hidden-surface tests)
-  const k = Math.floor((p[0] - glo[0]) / GRID) + "," + Math.floor((p[1] - glo[1]) / GRID) + "," + Math.floor((p[2] - glo[2]) / GRID);
+  const k = cellKey(Math.floor((p[0] - glo[0]) / GRID), Math.floor((p[1] - glo[1]) / GRID), Math.floor((p[2] - glo[2]) / GRID));
   const list = cells.get(k); if (!list) return GRID * 0.5;
   let d = GRID * 0.5; for (const i of list) if (i !== skip) { const q = prims[i]; if (p[0] < q.lo[0] || p[1] < q.lo[1] || p[2] < q.lo[2] || p[0] > q.hi[0] || p[1] > q.hi[1] || p[2] > q.hi[2]) continue; d = Math.min(d, q.sdw(p)); }
   return d;
 }
-function paint() {
+// Painting takes a second or more, so it's done in slices of a few milliseconds with a breather after each;
+// in one go it froze the whole page around it.
+const channel = new MessageChannel(), breathe = () => new Promise(done => { channel.port1.onmessage = done; channel.port2.postMessage(0); });
+async function paint() {
+  let sliceEnd = performance.now() + 7;
   const P = [], Cc = [], S = [], Pt = [], Rn = [];
   for (const [pi, q] of prims.entries()) {
     const he = q.he, area = 8 * (he[0] * he[1] + he[1] * he[2] + he[2] * he[0]);
     const pre = q.sample ? q.sample() : null;
     const n = pre ? pre.length : Math.min(60000, Math.max(30, Math.round(area / (q.sp * q.sp) * 0.75)));
     for (let k = 0; k < n; k++) {
+      if (k % 16 === 0 && performance.now() > sliceEnd) { await breathe(); sliceEnd = performance.now() + 7; }
       let p = pre ? pre[k] : add(q.t, mv(q.R, [(rnd() * 2 - 1) * he[0], (rnd() * 2 - 1) * he[1], (rnd() * 2 - 1) * he[2]]));
       let d = 0, g;
       for (let it = 0; it < 5; it++) {        // project onto this shape's surface along its gradient
@@ -314,7 +319,7 @@ controls.minDistance = 25; controls.maxDistance = 420; controls.maxPolarAngle = 
 if (EMBED && !FULL) { controls.enableZoom = false; controls.enablePan = false;
   camera.position.set(-64, 33, -52); controls.target.set(14, 14, 3); }
 if (FULL) {                     // wide card: robot up front, hive behind; scroll-zoom only after you click in, so page scrolling isn't trapped
-  camera.position.set(-74, 38, -60); controls.target.set(20, 20, 5);
+  camera.position.set(-116, 54, -88); controls.target.set(24, 24, 8);
   controls.enableZoom = false;
   canvas.addEventListener("pointerdown", () => { controls.enableZoom = true; });
   canvas.addEventListener("pointerleave", () => { controls.enableZoom = false; });
@@ -417,8 +422,8 @@ let onScreen = true;
 new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; }).observe(canvas);
 if (EMBED) setTimeout(() => { document.getElementById("hint").style.opacity = 0; }, 6000);
 
-setTimeout(() => {
-  const t0 = performance.now(), D = paint();
+setTimeout(async () => {
+  const t0 = performance.now(), D = await paint();
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(D.P, 3));
   g.setAttribute("aCol", new THREE.Float32BufferAttribute(D.Cc.map(v => Math.min(1, v)), 3));   // sRGB all the way through

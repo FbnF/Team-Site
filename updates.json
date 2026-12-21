@@ -2,19 +2,19 @@
   {
     "date": "Season Recap · 2025",
     "title": "Decode Season Recap",
-    "image": "Images/Blog_Images/Season_Recap_2025/Season_Recap_2025.jpg",
+    "image": "Images/web/Season_Recap_2025/Season_Recap_2025.webp",
     "link": "updates/Season_Recap_2025.html"
   },
   {
     "date": "June 2025",
     "title": "Building Skills, Sparking Curiosity: A Summer of Onshape",
-    "image": "Images/Blog_Images/CAD_Workshop_2025/CAD_Workshop.jpg",
+    "image": "Images/web/CAD_Workshop_2025/CAD_Workshop.webp",
     "link": "updates/CAD_Workshop.html"
   },
   {
     "date": "February 2025",
     "title": "Engineering Day",
-    "image": "Images/Blog_Images/Engineering_Day.jpg",
+    "image": "Images/web/Engineering_Day.webp",
     "link": "updates/Engineering_Day.html"
   }
 ]

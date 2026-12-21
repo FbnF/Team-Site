@@ -2,57 +2,212 @@
    TEAM PAGE  —  v3 redesign
    ============================================================ */
 
-/* ── HERO ── */
+/* ── HERO: one wide poster. The name and color change with whoever is standing there. ──
+   --c and --w come from that person's own poster (see "Team member posters" below). */
 .team-hero {
-  background: linear-gradient(135deg, #0a2e2b 0%, #00857d 50%, #b7edef 100%);
-  padding: 5rem 2rem 4rem;
-  text-align: center;
+  --c: #17929b;
+  --w: 2.94;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 3.5rem 2rem 8rem;
   color: #fff;
+}
+
+/* the color, with ink on top */
+.team-hero::before,
+.team-hero::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+}
+
+.team-hero::before {
+  background: var(--c);
+  transition: background-color 0.9s;
+}
+
+.team-hero::after {
+  background: url("../Images/team/tex-splatter.webp") center / cover, url("../Images/team/tex-paper.webp") center / cover;
+  filter: invert(1);
+  opacity: 0.5;
+}
+
+/* the torn paper along the bottom, in front of the person (the texture is the color side, so it's cut out of the paper) */
+.team-hero-tear {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: max(102%, 60rem);
+  clip-path: inset(10% 0 0);                                 /* or its top edge shows as a faint line */
+  aspect-ratio: 20 / 13;
+  transform: translate(-50%, calc(50% - 2.6rem));            /* the tear is halfway down the texture */
+  pointer-events: none;
+  background: #e4e3e1 url("../Images/team/tex-paper.webp") center bottom / 1600px auto;
+  -webkit-mask: url("../Images/team/tex-torn.webp") center / 100% 100%, linear-gradient(#000 0 0);
+  mask: url("../Images/team/tex-torn.webp") center / 100% 100%, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
 }
 
 .team-hero-inner {
-  max-width: 680px;
+  position: relative;
+  z-index: 1;                                                /* splats fly behind the words */
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  max-width: 1200px;
+  min-height: 31rem;
   margin: 0 auto;
-}
-
-.team-hero-badge {
-  display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(6px);
-  padding: 0.4rem 1rem;
-  border-radius: 20px;
-  margin-bottom: 1.2rem;
-}
-
-.team-hero h1 {
-  font-size: 3rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  margin-bottom: 0.6rem;
+  font-family: Oswald, sans-serif;
 }
 
 .team-hero p {
+  margin: 0;
+}
+
+.team-hero-tag {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.team-hero h1 {
+  margin: 0.2rem 0 0.4rem;
+  font: 400 clamp(2.6rem, 4.6vw, 3.6rem)/1.1 Anton, Impact, sans-serif;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.team-hero-line {
+  max-width: 30rem;
   font-size: 1.15rem;
-  opacity: 0.88;
   line-height: 1.5;
 }
 
-.team-hero p strong {
-  color: #fff;
+.team-splat-caption {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+  min-height: 17rem;
+  justify-content: flex-end;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.team-splat-name {
+  align-self: flex-start;
+  margin-bottom: 0.9rem;
+  font: 400 min(min(48vw, 600px) / var(--w), 13rem)/1.05 Anton, Impact, sans-serif;
+  letter-spacing: 0;
+  white-space: nowrap;
+  -webkit-mask: url("../Images/team/tex-worn.webp") center / 100% 100%;
+  mask: url("../Images/team/tex-worn.webp") center / 100% 100%;
+}
+
+.team-splat-lead {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.team-splat-roles {
+  min-height: 1.5em;
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+
+/* where the person stands. The canvas covers the whole header so the splats can fly across it. */
+.team-splat-spot {
+  position: absolute;
+  bottom: -2.75rem;
+  left: calc(50% + min(24vw, 320px));
+  height: min(37rem, 52vw);
+  aspect-ratio: 1024 / 700;
+  transform: translateX(-50%);
+}
+
+.team-splat-spot img {
+  width: 100%;
+  height: 100%;
+}
+
+/* The id outranks the site-wide fixed canvas height in style.css. */
+.team-hero canvas#team-splat-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+/* the name slides over with each person, like on the posters */
+.caption-in .team-splat-caption {
+  animation: splatCaption 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.caption-out .team-splat-caption {
+  opacity: 0;
+  translate: -3rem 0;
+  transition: opacity 0.35s, translate 0.45s;
+}
+
+@keyframes splatCaption {
+  from { opacity: 0; translate: -5rem 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (max-width: 700px) {
+  .team-hero {
+    padding: 2.25rem 1rem 0;
+  }
+
+  .team-hero-inner {
+    min-height: 0;
+    padding-bottom: calc(74vw + 2rem);
+  }
+
+  .team-splat-caption {
+    min-height: 0;
+    margin-top: 1.75rem;
+  }
+
+  .team-splat-name {
+    display: flex;
+    align-items: flex-end;
+    height: 38vw;
+    margin-bottom: 0.6rem;
+    font-size: min(88vw / var(--w), 34vw);
+  }
+
+  .team-splat-lead {
+    font-size: 1.25rem;
+  }
+
+  .team-splat-roles {
+    font-size: 1rem;
+  }
+
+  .team-splat-spot {
+    left: 50%;
+    bottom: -0.75rem;
+    height: 78vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team-hero::before,
+  .team-splat-caption {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* ── SECTIONS ── */
 .team-section {
   padding: 3.5rem 2rem 4rem;
-}
-
-.team-section--alt {
-  background: #f7fafa;
 }
 
 .team-shell {
@@ -79,298 +234,446 @@
   background: #d1d5db;
 }
 
-/* ── ROSTER GRID ── */
-.team-roster {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2.5rem 2rem;
-}
-
-/* ── MEMBER CARD ── */
-.member {
-  width: 150px;
-  text-align: center;
-  transition: transform 0.3s ease;
-}
-
-.member:hover {
-  transform: translateY(-6px);
-}
-
-/* Circle photo */
-.member-photo {
-  width: 130px;
-  height: 130px;
-  margin: 0 auto 0.8rem;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 3px solid #e5e7eb;
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-.member:hover .member-photo {
-  border-color: #00857d;
-  box-shadow: 0 0 0 4px rgba(0, 133, 125, 0.15);
-}
-
-.member-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-/* Name */
-.member-name {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #111827;
-  margin-bottom: 0.35rem;
-}
-
-/* Roles list */
-.member-roles {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.25rem;
-}
-
-.member-roles li {
-  font-size: 0.68rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  padding: 0.2rem 0.5rem;
-  border-radius: 4px;
-  background: #ecfdf5;
-  color: #047857;
-}
-
-/* Coach role color */
-.member--coach .member-roles li {
-  background: #ede9fe;
-  color: #6d28d9;
-}
-
-/* ── ACCOLADE BADGE ── */
-.member-badge {
-  display: inline-block;
-  margin-top: 0.45rem;
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: #92400e;
-  background: #fef3c7;
-  padding: 0.2rem 0.55rem;
-  border-radius: 4px;
-  letter-spacing: 0.02em;
-}
-
-.member-badge::before {
-  content: "\2605 ";
-}
-
-.member-badge-context {
-  margin-top: 0.2rem;
-  font-size: 0.65rem;
-  color: #92400e;
-  opacity: 0.75;
-  font-style: italic;
-}
-
-/* ── ALUMNI ── */
-.member-note {
-  margin-top: 0.35rem;
-  font-size: 0.72rem;
-  color: #6b7280;
-  font-style: italic;
-}
-
-/* Team Members animations */
-
-.member-photo {
-  transition: transform 0.45s ease, box-shadow 0.35s ease;
-  will-change: transform;
-}
-
-.member-photo:hover {
-  transform: rotate(360deg) scale(1.05);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.22);
-}
-
-@keyframes teamWave {
-  0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(5deg); }
-  75% { transform: rotate(-5deg); }
-}
-
-.member-photo.auto-wave {
-  animation: teamWave 2.2s ease-in-out infinite;
-  transform-origin: 50% 90%;
-}
-
-@keyframes teamJump {
-  0%, 100% { transform: translateY(0); }
-  40% { transform: translateY(-12px); }
-  60% { transform: translateY(-6px); }
-}
-
-.member-photo.jump {
-  animation: teamJump 520ms ease;
-}
-
 /* ── RESPONSIVE ── */
 @media (max-width: 768px) {
-  .team-hero {
-    padding: 3.5rem 1.5rem 3rem;
-  }
-
-  .team-hero h1 {
-    font-size: 2.2rem;
-  }
-
   .team-section {
     padding: 2.5rem 1rem 3rem;
   }
 
-  .team-roster {
-    gap: 2rem 1.2rem;
-  }
-
-  .member {
-    width: 120px;
-  }
-
-  .member-photo {
-    width: 105px;
-    height: 105px;
-  }
-
-  .member-name {
-    font-size: 0.9rem;
-  }
 }
 
-@media (max-width: 480px) {
-  .team-hero h1 {
-    font-size: 1.8rem;
-  }
-
-  .team-roster {
-    gap: 1.5rem 0.8rem;
-  }
-
-  .member {
-    width: 105px;
-  }
-
-  .member-photo {
-    width: 88px;
-    height: 88px;
-  }
-
-  .member-roles li {
-    font-size: 0.6rem;
-    padding: 0.15rem 0.35rem;
-  }
+/* ── Team member posters ──
+   Everything inside a poster is sized in cqw (1% of the poster's width), so it scales as one picture.
+   --c is the member's color, --w is how wide their name is in Anton, in em (so every name fills the poster). */
+main:has(> .team-section--posters) {
+  background: #e4e3e1 url("../Images/team/tex-paper-tile.webp") center top / 1300px auto;
 }
 
-/* ── Splat portrait in the header (cycles through members) ── */
-.team-hero--splat {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3rem;
-  padding: 3.5rem 2rem 2.5rem;
+.team-section--posters {
+  overflow-x: clip;
+  background: none;
 }
 
-.team-hero--splat .team-hero-inner {
-  margin: 0;
-  max-width: 460px;
-  text-align: left;
+.team-section--posters .team-shell {
+  max-width: 1200px;
 }
 
-.team-splat {
-  flex: 0 0 auto;
-  width: 300px;
-  margin: 0;
-  text-align: center;
-}
-
-/* The id outranks the site-wide fixed canvas height in style.css. */
-.team-splat canvas#team-splat-canvas {
-  display: block;
-  width: 100% !important;
-  height: auto !important;
-  aspect-ratio: 3 / 4;
-  touch-action: pan-y;
-  cursor: grab;
-  opacity: 0;
-  transition: opacity 0.6s ease;
-}
-
-.team-splat.ready canvas#team-splat-canvas {
-  opacity: 1;
-}
-
-.team-splat figcaption {
-  min-height: 3.9rem;
-  margin-top: 0.4rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.team-splat-name {
-  font-size: 1.15rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.team-splat-roles {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+.team-section--posters .team-section-title {
+  margin-bottom: 4.5rem;
+  font: 400 clamp(2.4rem, 6vw, 4rem)/1.1 Anton, Impact, sans-serif;
+  letter-spacing: 0.01em;
   text-transform: uppercase;
-  opacity: 0.85;
+  color: #17929b;
 }
 
-.team-splat.caption-in figcaption {
-  animation: splatCaption 0.6s ease both;
+.team-section--posters .team-section-title::before,
+.team-section--posters .team-section-title::after {
+  content: none;
 }
 
-.team-splat.caption-out figcaption {
+.banners {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4rem 3rem;
+}
+
+.banner {
+  position: relative;
+  container-type: inline-size;
+  scroll-margin-top: 6rem;
+}
+
+.banner-art {
+  position: relative;
+  aspect-ratio: 20 / 9;
+  --size: min(82cqw / var(--w), 34cqw);
+}
+
+.banner-bg,
+.banner-bg::before,
+.banner-bg::after {
+  position: absolute;
+  inset: 0;
+}
+
+.banner-bg {
+  isolation: isolate;                                        /* keeps the ink behind the person */
+  overflow: hidden;
+  background: #f3f2f0;
+  box-shadow: 0 1.2cqw 3cqw rgba(0, 0, 0, 0.16);
+}
+
+/* paper grain, then ink splatter in the corners, on every poster */
+.banner-bg::after {
+  content: "";
+  z-index: 2;
+  background: url("../Images/team/tex-splatter.webp") center / 128% 142%, url("../Images/team/tex-paper.webp") center / 100% 100%;
+}
+
+.banner:nth-child(even) .banner-bg::after {
+  transform: scaleX(-1);
+}
+
+.banner-name,
+.banner-tear span {
+  display: grid;
+  place-items: center;
+  padding-bottom: 5cqw;
+  font: 400 var(--size)/1 Anton, Impact, sans-serif;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.banner-name {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  color: var(--c);
+  -webkit-mask: url("../Images/team/tex-worn.webp") center / 100% 100%;
+  mask: url("../Images/team/tex-worn.webp") center / 100% 100%;
+}
+
+/* the shadow and the fade at the bottom are part of the photo files, which have a bit of room above the head */
+.banner-cut {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% + var(--x, 7cqw));
+  height: calc(var(--tall, 104%) * 1.094);
+  width: auto;
+  max-width: none;
+  transform: translateX(-50%);
+}
+
+.banner-tag {
+  position: absolute;
+  bottom: 2.6cqw;
+  right: 4cqw;
+  margin: 0;
+  font: 400 1.9cqw/1.4 Oswald, sans-serif;
+  letter-spacing: 0.06em;
+  text-align: right;
+  text-transform: uppercase;
+  color: var(--ink, var(--c));
+}
+
+.banner-info {
+  position: absolute;
+  left: 4cqw;
+  bottom: 2.6cqw;
+  max-width: 47cqw;
+  font: 400 2.3cqw/1.4 Oswald, sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink, var(--c));
+}
+
+.banner-info p {
+  margin: 0;
+}
+
+.banner-lead {
+  font-size: 2.9cqw;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.banner-roles {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.banner-roles li:not(:last-child)::after {
+  content: "·";
+  margin: 0 0.45em;
+}
+
+.banner-award {
+  font-size: 2.05cqw;
+}
+
+/* the small copy of the name is only for phones, where there's no hover to uncover the big one */
+.banner-lead [aria-hidden],
+.banner-lead[aria-hidden] {
+  display: none;
+}
+
+/* split: color on top, torn along the middle of the name, which is white above the tear */
+.banner-tear {
+  position: absolute;
+  inset: 0;
+  color: #ffffff;
+  background: var(--c);
+  z-index: 1;
+  -webkit-mask: url("../Images/team/tex-torn.webp") center / 100% 100%;
+  mask: url("../Images/team/tex-torn.webp") center / 100% 100%;
+}
+
+.banner-tear span {
+  position: absolute;
+  inset: 0;
+}
+
+.banner--split .banner-name {
+  clip-path: inset(50% 0 0 0);
+  z-index: 0;
+}
+
+/* dark: white name, slanted */
+.banner--dark {
+  --ink: #ffffff;
+}
+
+.banner--dark .banner-bg {
+  background: var(--c);
+}
+
+.banner--dark .banner-bg::after {
+  filter: invert(1);
+  opacity: 0.55;
+}
+
+.banner--dark .banner-name {
+  color: #ffffff;
+  transform: rotate(-5deg) skewX(-7deg) scale(0.94);
+}
+
+/* tilt: the name gets bigger to the right */
+.banner--tilt .banner-name {
+  transform: perspective(100cqw) rotateY(-16deg) skewY(-4deg) scale(0.98);
+}
+
+/* band: a strip of color across the poster with the name in it */
+.banner--band .banner-bg::before {
+  content: "";
+  inset: 10% -5% 31%;
+  background: var(--c);
+  transform: rotate(-4deg);
+}
+
+.banner--band .banner-name {
+  color: #ffffff;
+  padding-bottom: 11.5cqw;
+  transform: rotate(-4deg) scale(0.86);
+}
+
+/* frame: a white box around the name */
+.banner--frame {
+  --ink: #ffffff;
+}
+
+.banner--frame .banner-bg {
+  background: var(--c);
+}
+
+.banner--frame .banner-bg::before {
+  content: "";
+  inset: 7% 4% 36%;
+  border: 1.5cqw solid #ffffff;
+}
+
+.banner--frame .banner-name {
+  color: #ffffff;
+  padding-bottom: 19cqw;
+  transform: scale(0.68);
+}
+
+/* duo: a big black and white copy of the photo behind the name */
+.banner-shadow {
+  position: absolute;
+  left: -12cqw;
+  bottom: 0;
+  width: auto;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: top;
+  filter: grayscale(1) contrast(1.1);
+  opacity: 0.25;
+}
+
+.banner--duo .banner-cut {
+  --x: 16cqw;
+}
+
+/* echo: outlines of the name above and below it */
+.banner--echo .banner-name {
+  overflow: hidden;
+}
+
+.banner--echo .banner-name::before,
+.banner--echo .banner-name::after {
+  content: attr(data-name);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  color: transparent;
+  -webkit-text-stroke: 0.22cqw var(--c);
+  opacity: 0.45;
+  transform: translate(-50%, calc(-50% - 2.5cqw - 0.95em));
+}
+
+.banner--echo .banner-name::after {
+  transform: translate(-50%, calc(-50% - 2.5cqw + 0.95em));
+}
+
+/* the person is standing where the tag would go */
+#mark .banner-tag,
+#vanee .banner-tag,
+#snigdha .banner-tag { display: none; }
+
+/* where each person stands, so you can still read their name */
+#keaton .banner-cut { --tall: 98%; }
+#olivia .banner-cut { --tall: 94%; --x: 20cqw; }
+#arvin .banner-cut { --tall: 96%; --x: 17cqw; }
+#vyom .banner-cut { --x: 21cqw; }
+#mark .banner-cut { --x: 17cqw; }
+#vanee .banner-cut { --tall: 88%; --x: 15cqw; }
+
+/* short names sit to the left, or the person would cover the whole thing */
+#jay, #lin, #sidd, #jai { --go: -9cqw; --fit: 0.85; }
+#jay .banner-name, #lin .banner-name, #sidd .banner-name, #jai .banner-name { left: -14cqw; right: 14cqw; }
+#jay .banner-cut, #lin .banner-cut, #jai .banner-cut { --x: 17cqw; }
+#sidd .banner-cut { --x: 22cqw; }
+#rachel .banner-cut { --tall: 94%; --x: 12cqw; }
+#suresh .banner-cut { --tall: 96%; --x: 18cqw; }
+
+/* the first time a poster scrolls in, the name slides across and the person comes up into place */
+@media (prefers-reduced-motion: no-preference) {
+  .banner-name,
+  .banner-name::before,
+  .banner-name::after,
+  .banner-tear span,
+  .banner-tag,
+  .banner-cut {
+    transition: translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), scale 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s;
+  }
+
+  .banner--wait .banner-name {
+    translate: -8cqw 0;
+    opacity: 0;
+  }
+
+  .banner--wait .banner-cut {
+    translate: 6cqw 0;
+    opacity: 0;
+  }
+}
+
+/* On hover (or a tap) the name slides left and the person steps right, so you can see all of both.
+   --go is how far the name slides, --drop how far down, --fit how much it shrinks. */
+.banner {
+  --go: -18cqw;
+  --drop: 0cqw;
+  --fit: 0.67;
+}
+
+.banner--tilt { --go: -22cqw; --fit: 0.7; }
+.banner--band { --go: -18cqw; --drop: 1.2cqw; --fit: 0.82; }
+.banner--frame { --go: -16cqw; --fit: 1; }
+
+.banner--open .banner-name,
+.banner--open .banner-tear span {
+  translate: var(--go) var(--drop);
+  scale: var(--fit);
+}
+
+.banner--open .banner-cut {
+  translate: calc(var(--aside, 32cqw) - var(--x, 7cqw)) 0;
+}
+
+.banner--open .banner-tag {
   opacity: 0;
-  transition: opacity 0.35s ease;
 }
 
-@keyframes splatCaption {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+.banner--open .banner-name::before,
+.banner--open .banner-name::after {
+  opacity: 0 !important;
 }
 
-@media (max-width: 768px) {
-  .team-hero--splat {
-    flex-direction: column;
-    gap: 1.25rem;
-    padding: 3rem 1rem 2rem;
-  }
+#vanee { --aside: 29cqw; --go: -21cqw; --fit: 0.67; }
 
-  .team-hero--splat .team-hero-inner {
-    text-align: center;
-  }
-
-  .team-splat {
-    width: min(240px, 70vw);
+@media (max-width: 1000px) {
+  .banners {
+    grid-template-columns: minmax(0, 640px);
+    justify-content: center;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .team-splat.caption-in figcaption {
-    animation: none;
+@media (max-width: 700px) {
+  .team-section--posters {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .banners {
+    gap: 3rem;
+  }
+
+  .banner-art {
+    aspect-ratio: 5 / 4;
+    --size: min(94cqw / var(--w), 46cqw);
+  }
+
+  .banners .banner .banner-cut {
+    --tall: 80%;
+    --x: 12cqw;
+  }
+
+  .banner-name,
+  .banner-tear span {
+    padding-bottom: 14cqw;
+  }
+
+  .banner { --fit: 0.6; }
+  .banner--tilt { --go: -17cqw; --fit: 0.68; }
+  .banner--band { --fit: 0.7; }
+  .banner--frame { --go: -17cqw; --fit: 0.72; }
+  .banner#vanee { --aside: 32cqw; --go: -24cqw; --fit: 0.52; }
+  .banners #vanee .banner-cut { --tall: 62%; --x: 10cqw; }
+  .banners #rachel .banner-cut { --tall: 64%; }
+  .banners #sidd .banner-cut { --x: 20cqw; }
+  .banner#sidd { --go: -9cqw; --fit: 0.7; }
+  #sidd .banner-name { left: -7cqw; right: 7cqw; }
+
+  .banner--frame .banner-name {
+    padding-bottom: 29cqw;
+    transform: scale(0.8);
+  }
+
+  .banner--tilt .banner-name {
+    transform: perspective(100cqw) translateX(-3cqw) rotateY(-14deg) skewY(-4deg) scale(0.88);
+  }
+
+  .banner-tag {
+    font-size: 2.7cqw;
+  }
+
+  /* the text goes under the poster, where it's big enough to read */
+  .banner-info {
+    position: static;
+    max-width: none;
+    padding: 0.7rem 0.25rem 0;
+    font-size: 0.95rem;
+    color: #1b3f47;
+  }
+
+  .banner-lead {
+    font-size: 1.2rem;
+  }
+
+  .banner-lead[aria-hidden] {
+    display: block;
+  }
+
+  .banner-lead [aria-hidden] {
+    display: inline;
+  }
+
+  .banner-award {
+    font-size: 0.85rem;
   }
 }

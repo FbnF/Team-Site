@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Robot Builder | FbnF Robotics</title>
+  <meta name="description" content="Design a robot in 3D, then write the code that drives it.">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../navbar.css?v=2">
+  <link rel="stylesheet" href="lab.css">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
+  <script src="../script.js" defer></script>
+  <script type="module" src="js/builder.js"></script>
+</head>
+<body class="lab work flow">
+  <div id="navbar-placeholder"></div>
+  <div class="bar"><a class="back" href="index.html">← All lessons</a><span class="sp"></span><button class="btn" id="share" type="button">Share</button><a class="btn primary" id="program" href="code.html#sandbox">Code this robot</a></div>
+  <main class="two">
+    <div class="side" id="side">
+      <h1>Robot Builder</h1>
+      <p>Design it here, then write the code that drives it. Changes save on this device.</p>
+    </div>
+    <div class="work2">
+      <div class="stage"><div class="view" id="view"></div><div class="msg3d" id="msg3d">Loading the 3D view…</div><div class="cams"><button class="btn" id="box" type="button" aria-pressed="true">18 in box</button><button class="btn" id="move" type="button" aria-pressed="false">Test mechanisms</button></div></div>
+      <div class="stats" id="stats" aria-live="polite"></div>
+      <div class="hw"><table id="hw"></table></div>
+    </div>
+  </main>
+</body>
+</html>
