@@ -18,6 +18,7 @@ function loadStatistics(responses, date = "2026-11-01T19:00:00Z") {
   }
   const context = {
     URL,
+    setTimeout: (run) => run(),            // no waiting before a retry
     Intl,
     Date: class extends Date {
       constructor(...args) {
@@ -29,6 +30,7 @@ function loadStatistics(responses, date = "2026-11-01T19:00:00Z") {
     console: { error() {}, warn() {} },
     document: {
       addEventListener() {},
+      querySelectorAll: () => [],
       createElement: element,
       getElementById(id) {
         if (!elements.has(id)) elements.set(id, element("div"));
@@ -40,7 +42,7 @@ function loadStatistics(responses, date = "2026-11-01T19:00:00Z") {
       assert.equal(new URL(url).origin, "https://api.ftcscout.org");
       assert.equal(options, undefined, "Public API requests must not send credentials");
       const path = decodeURIComponent(new URL(url).pathname);
-      const response = responses[path];
+      const response = responses[path] || (path.startsWith("/rest/v1/events/search/") && { data: [] });
       assert.ok(response, `Unexpected API request: ${url}`);
       return {
         ok: (response.status || 200) === 200,
@@ -51,7 +53,7 @@ function loadStatistics(responses, date = "2026-11-01T19:00:00Z") {
   };
   vm.createContext(context);
   vm.runInContext(source.replace(/\}\)\(\);\s*$/, `
-    globalThis.statistics = { computeTeamStats, fetchTelemetry, renderSchedule, renderCharts, season: FTC_CONFIG.season };
+    globalThis.statistics = { computeTeamStats, fetchTelemetry, renderSchedule, renderCharts, rankLeague, loadLeagueRanking, season: FTC_CONFIG.season };
   })();`), context);
   return { ...context.statistics, requests, elements };
 }
@@ -122,7 +124,6 @@ test("loads current-season results for the homepage and comparison teams", async
   assert.equal(stats.elements.get("avg-score-card").textContent, "100");
   assert.equal(stats.elements.get("win-rate-card").textContent, "100%");
   assert.equal(stats.elements.get("league-record").textContent, "1-0-0");
-  assert.equal(stats.elements.get("league-rank").textContent, "#2");
   assert.equal(stats.elements.get("stats-status").textContent, "");
 
   const comparison = await stats.computeTeamStats(12345);
@@ -186,7 +187,7 @@ test("renders upcoming events chronologically without requesting future matches"
   assert.equal(cards[0].children[0].children[0].textContent, "Peoria Meet 2");
   assert.equal(cards[0].children[0].children[0].href, "https://ftcscout.org/events/2026/ILPE2");
   assert.equal(cards[0].children[1].textContent, "Nov 14, 2026");
-  assert.equal(cards[0].children[2].textContent, "School Gym, Peoria, IL");
+  assert.equal(cards[0].children.length, 2, "No street address or venue on the public site");
   assert.equal(cards[1].children[1].textContent, "Dec 5, 2026 - Dec 6, 2026");
   assert.equal(stats.elements.get("schedule-status").textContent, "");
   assert.equal(stats.elements.get("avg-score-card").textContent, "100");
@@ -204,7 +205,7 @@ test("keeps events on the schedule through their end date and clears stale cards
   assert.match(stats.elements.get("schedule-status").textContent, /No upcoming/);
 });
 
-test("uses the latest event rank and includes zero-score ties", async () => {
+test("includes zero-score ties", async () => {
   const responses = eventResponses([scoredMatch()]);
   responses["/rest/v1/teams/21592/events/2026"].data.push({ eventCode: "ILPE2", stats: { rank: 1 } });
   responses["/rest/v1/events/2026/ILPE2"] = {
@@ -216,14 +217,13 @@ test("uses the latest event rank and includes zero-score ties", async () => {
     })]
   };
   const stats = await loadStatistics(responses).computeTeamStats(21592);
-  assert.equal(stats.leagueStats.rank, 1);
   assert.equal(stats.leagueRecord, "1-0-1");
   assert.equal(stats.avgScore, 50);
   assert.equal(stats.winRate, 50);
   assert.equal(stats.eventChartSummaries.length, 2);
 });
 
-test("uses league event types instead of hardcoded names for ranks and records", async () => {
+test("uses league event types instead of hardcoded names for records", async () => {
   for (const [name, type] of [
     ["Peoria Meet 1", "LeagueMeet"],
     ["IL Peoria Western League Meet 1", "LeagueMeet"],
@@ -234,7 +234,6 @@ test("uses league event types instead of hardcoded names for ranks and records",
     responses["/rest/v1/events/2026/ILPE1"].data.name = name;
     responses["/rest/v1/events/2026/ILPE1"].data.type = type;
     const stats = await loadStatistics(responses).computeTeamStats(21592);
-    assert.equal(stats.leagueStats.rank, 2, name);
     assert.equal(stats.leagueRecord, "1-0-0", name);
     assert.equal(stats.allMatches[0].chartLabel, `${name} Q1`, name);
     assert.equal(stats.eventChartSummaries[0].shortName, name, name);
@@ -246,7 +245,6 @@ test("does not classify non-league events as league meets even with Peoria names
     const responses = eventResponses([scoredMatch()]);
     responses["/rest/v1/events/2026/ILPE1"].data.type = type;
     const stats = await loadStatistics(responses).computeTeamStats(21592);
-    assert.equal(stats.leagueStats.rank, null, type);
     assert.equal(stats.leagueRecord, "0-0-0", type);
     assert.equal(stats.totalMatches, 1, type);
   }
@@ -332,4 +330,31 @@ test("handles a season with no registered events", async () => {
   assert.equal(stats.elements.get("avg-score-card").textContent, "N/A");
   assert.match(stats.elements.get("stats-status").textContent, /no scored qualification/);
   assert.match(stats.elements.get("schedule-status").textContent, /No upcoming/);
+});
+
+test("ranks the league by ranking points over a team's best 10 matches, counting missing ones as 0", () => {
+  const score = (totalPoints, extra = {}) => ({ totalPoints, totalPointsNp: totalPoints, autoPoints: 0, tips: 0, ...extra });
+  const match = (red, blue, redScore, blueScore) => ({
+    hasBeenPlayed: true, tournamentLevel: "Quals",
+    scores: { red: redScore, blue: blueScore },
+    teams: [{ teamNumber: red, alliance: "Red" }, { teamNumber: blue, alliance: "Blue" }]
+  });
+  const { rankLeague } = loadStatistics({});
+  const times = (n, make) => Array.from({ length: n }, make);
+
+  // 1 wins 10 then loses 5: only the best 10 count. 3 wins every match, but only played 5.
+  const matches = [
+    ...times(10, () => match(1, 2, score(50), score(40))),
+    ...times(5, () => match(1, 2, score(10), score(20))),
+    ...times(5, () => match(3, 4, score(200), score(5)))
+  ];
+  assert.deepEqual(Array.from(rankLeague(matches)), [1, 3, 2, 4]);
+
+  // a bonus ranking point beats a higher score, and a surrogate match counts for nobody but its partner
+  const bonus = match(5, 6, score(30, { swarmRp: true }), score(20));
+  const plain = match(7, 8, score(90), score(20));
+  assert.deepEqual(Array.from(rankLeague([plain, bonus])).slice(0, 2), [5, 7]);
+  const surrogate = match(9, 10, score(90), score(20));
+  surrogate.teams[0].surrogate = true;
+  assert.equal(rankLeague([surrogate])[0], 10);
 });

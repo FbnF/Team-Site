@@ -1,0 +1,503 @@
+/* The homepage in the same poster style as the Team page: worn Anton lettering, ink, torn paper.
+   Only index.html loads this, on top of style.css. The textures live in Images/team. */
+body {
+    background: #e4e3e1 url("Images/team/tex-paper-tile.webp") center top / 1300px auto;    /* blended at the edges, so it repeats without seams */
+}
+
+.content-section,
+.summary-section,
+.alt-section,
+.site-footer {
+    background: none;
+}
+
+/* --- TOP POSTER --- */
+.hero {
+    padding: 0;
+    background: none;
+}
+
+.hero-poster {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 4rem 2rem 8.5rem;
+    color: #ffffff;
+    background: #17929b;
+}
+
+.hero-poster::before,
+.awards-strip::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    z-index: -1;
+    background: url("Images/team/tex-splatter.webp") center / cover, url("Images/team/tex-paper.webp") center / cover;
+    filter: invert(1);
+    opacity: 0.5;
+}
+
+/* the texture is the color side of the tear, so it's cut out of the paper; the tear is halfway down it */
+.hero-tear {
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    bottom: 0;
+    width: max(102%, 60rem);
+    aspect-ratio: 20 / 13;
+    clip-path: inset(10% 0 0);
+    transform: translate(-50%, calc(50% - 2.6rem));
+    pointer-events: none;
+    background: #e4e3e1 url("Images/team/tex-paper.webp") center bottom / 1600px auto;
+    -webkit-mask: url("Images/team/tex-torn.webp") center / 100% 100%, linear-gradient(#000 0 0);
+    mask: url("Images/team/tex-torn.webp") center / 100% 100%, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+}
+
+.hero-poster .hero-intro {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4.5rem;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.hero-number {
+    margin: 0 0 0.4rem;
+    font: 400 1.3rem/1.4 Oswald, sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.hero-heading {
+    margin: 0 0 1.8rem;
+    font: 400 clamp(4.5rem, 10.4vw, 9.4rem)/1.04 Anton, Impact, sans-serif;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    white-space: nowrap;
+    -webkit-mask: url("Images/team/tex-worn.webp") center / 100% 100%;
+    mask: url("Images/team/tex-worn.webp") center / 100% 100%;
+}
+
+.hero-mission {
+    padding-top: 4rem;
+}
+
+.hero-mission::before {
+    font: 400 11rem/0.95 Anton, Impact, sans-serif;
+    color: #ffffff;
+}
+
+.hero-mission p {
+    font: 400 clamp(1.45rem, 2.35vw, 2.05rem)/1.45 Oswald, sans-serif;
+    letter-spacing: 0;
+    color: #ffffff;
+}
+
+.hero-mission .highlight {
+    padding: 0 0.3rem;
+    border-radius: 0;
+    background: #ffffff;
+    color: #0c6670;
+    font-weight: 600;
+}
+
+.hero-mission footer {
+    font: 600 1.05rem/1.4 Oswald, sans-serif;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #ffffff;
+}
+
+/* --- BUTTONS --- */
+.main-button,
+.hero-link-btn,
+.hero-cta .hero-link-btn,
+.compare-btn {
+    border-radius: 0;
+    font-family: Oswald, sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.hero-cta .main-button,
+.hero-cta .hero-link-btn {
+    padding: 0.8rem 1.6rem;
+    border: 2px solid #ffffff;
+    font-size: 1.05rem;
+}
+
+.hero-cta .main-button {
+    background: #ffffff;
+    color: #05414d;
+}
+
+.hero-cta .hero-link-btn {
+    color: #ffffff;
+}
+
+.hero-cta .hero-link-btn:hover {
+    background: #ffffff;
+    color: #05414d;
+}
+
+.compare-btn {
+    background: #05414d;
+}
+
+.hero-social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.75rem;
+    margin-top: 0.9rem;
+}
+
+.hero-social a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 44px;
+    font: 400 1.15rem/1.3 Oswald, sans-serif;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.hero-social a:hover {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+}
+
+.hero-social svg {
+    width: 1.6rem;
+    height: 1.6rem;
+}
+
+/* --- STINGER --- */
+.hero-stinger {
+    max-width: 1264px;
+    margin: 0 auto;
+    padding: 1.5rem 2rem 3rem;
+}
+
+.robot-card {
+    margin-top: 1.25rem;
+    border-radius: 0;
+}
+
+/* --- THE REST OF THE PAGE --- */
+.section-title {
+    font: 400 clamp(2.3rem, 4.6vw, 3.4rem)/1.15 Anton, Impact, sans-serif;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: #117f88;
+}
+
+.section-kicker,
+.insight-label {
+    font: 400 1rem/1.3 Oswald, sans-serif;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #374151;
+}
+
+.section-subtitle,
+.robot-caption {
+    color: #374151;
+}
+
+.section-subtitle a {
+    color: #00635d;
+    text-decoration: underline;
+}
+
+.hero-stinger .section-subtitle {
+    font: 400 1.2rem/1.4 Oswald, sans-serif;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.insight-card,
+.feature-card,
+.latest-card,
+.latest-card img,
+.sponsor-showcase,
+.learn-show,
+.learn-start {
+    border-radius: 0;
+}
+
+.insight-card,
+.feature-card,
+.sponsor-showcase {
+    border: 0;
+    background: #f7f6f4;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+.insight-value {
+    font: 400 2.3rem/1.15 Anton, Impact, sans-serif;
+    color: #05414d;
+}
+
+.feature-card h3 {
+    font: 600 1.35rem/1.3 Oswald, sans-serif;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #05414d;
+}
+
+.news-events .feature-card {
+    border-left: 5px solid #17929b;
+}
+
+#compare-table {
+    background: #ffffff;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+/* awards: a dark strip, each one in laurels like the wins on a film poster */
+.awards-strip {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 1.5rem 2rem 1.75rem;
+    border: 0;
+    color: #ffffff;
+    background: #05414d;
+}
+
+.awards-strip .hero-awards-label {
+    position: absolute;                 /* the laurels say it; this is for screen readers */
+    clip-path: inset(50%);
+}
+
+.awards-strip .hero-awards-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    gap: 1rem;
+}
+
+.awards-strip .hero-award-item {
+    display: block;
+    flex: 0 1 13rem;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    text-align: center;
+}
+
+.hero-award-wreath {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    max-width: 11.5rem;
+    margin: 0 auto;
+    background: url("Images/laurel.svg") center / contain no-repeat;
+}
+
+.awards-strip .hero-award-top {
+    font: 400 1.5rem/1.12 Anton, Impact, sans-serif;
+    text-transform: uppercase;
+    color: #ffffff;
+}
+
+.hero-award-place {
+    margin-top: 0.2rem;
+    font: 400 1rem/1.3 Oswald, sans-serif;
+    color: #f0dba0;
+}
+
+.hero-award-season {
+    font: 600 1.05rem/1.4 Oswald, sans-serif;
+    letter-spacing: 0.04em;
+}
+
+.awards-strip .hero-award-meta {
+    max-width: 11rem;
+    margin: 0 auto;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    color: #d5e3e5;
+}
+
+.news-updates {
+    overflow-x: clip;                   /* cards fly off sideways as they flip */
+    overflow-clip-margin: 20px;
+}
+
+/* --- KEEPING IT COMPACT --- */
+.content-section,
+.summary-section {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+.section-heading-wrap {
+    margin-bottom: 1rem;
+}
+
+.insights-grid.insights-grid--8 {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.insight-card {
+    min-height: 0;
+    padding: 0.8rem 1rem;
+    justify-content: flex-start;
+    gap: 0.2rem;
+}
+
+.insight-card[hidden] {
+    display: none;
+}
+
+.robot-card.robot-card--wide {
+    aspect-ratio: auto;
+    height: clamp(300px, 40vw, 480px);
+}
+
+.compare-search,
+.compare-slots {
+    margin-bottom: 0.9rem;
+}
+
+.compare-cell {
+    padding-top: 0.42rem;
+    padding-bottom: 0.42rem;
+}
+
+.compare-radar-wrap {
+    flex-direction: column;
+    padding: 0.75rem 1rem;
+}
+
+.compare-radar-wrap canvas {
+    height: 400px !important;
+}
+
+.compare-help {
+    margin: 0.4rem 0 0;
+    text-align: center;
+}
+
+.learn-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+}
+
+.learn-top .learn-start {
+    margin: 0;
+    padding: 0.7rem 1.4rem;
+}
+
+.learn-show {
+    margin-top: 1rem;
+}
+
+.sponsor-showcase {
+    padding: 1.25rem 2rem;
+}
+
+.site-footer {
+    border-top: 1px solid #c4c2be;
+}
+
+.footer-shell h3 {
+    font: 400 1.4rem/1.3 Anton, Impact, sans-serif;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+}
+
+.footer-shell p {
+    color: #4b5563;
+}
+
+@media (max-width: 960px) {
+    .hero-poster {
+        padding: 2.5rem 1rem 7rem;
+    }
+
+    .hero-poster .hero-intro {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2.5rem;
+    }
+
+    .hero-heading {
+        font-size: min(19.2vw, 9.4rem);                     /* the name fills the width */
+    }
+
+    .hero-mission {
+        max-width: 36rem;
+    }
+
+    .hero-mission::before {
+        font-size: 9rem;
+    }
+
+    .hero-mission {
+        padding-top: 3.2rem;
+    }
+
+    .hero-stinger {
+        padding: 1rem 1rem 2rem;
+    }
+
+    .content-section,
+    .summary-section {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .awards-strip {
+        padding: 1.5rem 1rem;
+    }
+
+    .awards-strip .hero-awards-list {
+        flex-direction: row;
+        justify-content: center;
+        gap: 1rem 0.4rem;
+    }
+
+    .awards-strip .hero-award-item {
+        flex: 0 0 calc(33.3% - 0.3rem);
+        width: auto;
+        max-width: 13rem;
+    }
+
+    .awards-strip .hero-award-top {
+        font-size: clamp(0.95rem, 4.1vw, 1.5rem);
+    }
+
+    .hero-award-place,
+    .awards-strip .hero-award-meta {
+        font-size: 0.85rem;
+    }
+
+    .compare-radar-wrap canvas {
+        height: 340px !important;
+    }
+}
+
+.compare-input {
+    border-radius: 0;
+    border-color: #6b7280;
+}
+
+.compare-note {
+    color: #00635d;
+    font-weight: 600;
+}

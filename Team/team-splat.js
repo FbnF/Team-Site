@@ -1,67 +1,75 @@
 // Meet the Team header: a gaussian-splat portrait that morphs from one member to the next.
-// Built in the browser from the existing headshots; three.js loads only when the header is on screen.
+// Built in the browser from the same cutouts the posters use; three.js loads only when the header is on screen.
 (function () {
   const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js";
   const HOLD_MS = 3800, MORPH_MS = 1700, REVEAL_MS = 700, CONCEAL_MS = 450;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const stage = document.querySelector(".team-splat");
-  if (!stage) return;
-  const canvas = stage.querySelector("canvas");
+  const stage = document.querySelector(".team-hero");
+  const canvas = stage?.querySelector("#team-splat-canvas");
+  if (!canvas) return;
+  const spot = stage.querySelector(".team-splat-spot"); // the box the person stands in, placed by the CSS
   const nameEl = stage.querySelector(".team-splat-name");
+  const leadEl = stage.querySelector(".team-splat-lead");
   const rolesEl = stage.querySelector(".team-splat-roles");
 
-  // Current members only (the first roster on the page), in page order.
-  const roster = document.querySelector(".team-section .team-roster");
-  const list = roster
-    ? [...roster.querySelectorAll(".member")].map((m) => ({
-        src: m.querySelector(".member-photo img")?.src,
-        name: m.querySelector(".member-name")?.textContent.trim() || "",
-        roles: [...m.querySelectorAll(".member-roles li")].map((li) => li.textContent.trim()).join(" · "),
-      })).filter((m) => m.src)
-    : [];
-  if (list.length < 2) { stage.hidden = true; return; }
+  // Everyone with a photo, in page order: the team, then the coaches, then the alumni.
+  const list = [...document.querySelectorAll(".banner[data-photo]")].map((m) => {
+    const lead = m.querySelector(".banner-lead:not([aria-hidden])");
+    const group = m.closest(".team-section").querySelector(".team-section-title").textContent.trim();
+    return {
+      src: m.querySelector(".banner-cut").src,
+      name: m.querySelector(".banner-name").textContent.trim(),
+      lead: lead ? lead.lastChild.textContent.trim() : group === "Alumni" ? "Alumni" : "",
+      roles: [...m.querySelectorAll(".banner-roles li")].map((li) => li.textContent.trim()).join(" · "),
+      color: m.style.getPropertyValue("--c"),
+      width: m.style.getPropertyValue("--w"),
+    };
+  });
+  if (list.length < 2) return;
 
-  // One fixed splat layout (portrait-shaped, ragged edges) shared by every member, so splats morph 1:1.
-  const W = innerWidth < 700 ? 110 : 150, H = Math.round(W * 4 / 3);
-  const AX = 0.75; // half-width in world units; height runs -1..1
+  // The cutouts are 1024 x 700 with see-through space around the person. Every person gets the same number of
+  // splats, dealt out from head to waist, so one person's splats can turn into the next person's.
+  const small = innerWidth < 700;
+  const W = small ? 176 : 240, H = Math.round(W * 700 / 1024), COUNT = small ? 9000 : 17000;
+  const AX = 1024 / 700; // half-width in world units; height runs -1..1
   let rng = 12345;
   const rand = () => ((rng = (rng * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-  const cells = [];
-  // One splat per grid spot, jittered so there's no visible grid, overlapping enough to read like the photo.
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const fx = (x + 0.5 + (rand() - 0.5) * 0.9) / W, fy = (y + 0.5 + (rand() - 0.5) * 0.9) / H;
-    const edge = Math.min(fx, 1 - fx, fy * 1.2, 1 - fy) * 2; // 0 at the border, ~1 in the middle
-    const keep = edge > 0.16 ? 1 : edge / 0.16;
-    if (rand() > keep * keep) continue; // thin out near the border so it dissolves instead of a hard frame
-    cells.push({ fx, fy, edge: Math.min(1, edge / 0.25), seed: rand(), ang: rand() * Math.PI * 2, size: 0.95 + rand() * 0.25 });
-  }
-  const COUNT = cells.length;
+  // A few splats are loose flecks of white ink around the person instead of part of them.
+  const cells = Array.from({ length: COUNT }, () => ({
+    jx: rand() - 0.5, jy: rand() - 0.5, seed: rand(), ang: rand() * Math.PI * 2, size: 0.95 + rand() * 0.25, fleck: rand() < 0.012,
+  }));
 
   function sampleImage(img) {
-    const iw = img.naturalWidth, ih = img.naturalHeight;
-    let sw = iw, sh = iw * 4 / 3;
-    if (sh > ih) { sh = ih; sw = ih * 3 / 4; }
-    const sx = (iw - sw) / 2, sy = (ih - sh) * 0.45; // centred like the round photos, nudged up a touch
     const c = document.createElement("canvas");
     c.width = W; c.height = H;
     const g = c.getContext("2d", { willReadFrequently: true });
-    g.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+    g.drawImage(img, 0, 0, W, H);
     const px = g.getImageData(0, 0, W, H).data;
-    const photo = document.createElement("canvas"); // full-detail crop shown once the splats have assembled
-    photo.width = 600; photo.height = 800;
-    photo.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, 600, 800);
+    const photo = document.createElement("canvas"); // the full-detail cutout, shown once the splats have assembled
+    photo.width = 1024; photo.height = 700;
+    photo.getContext("2d").drawImage(img, 0, 0, 1024, 700);
     const lum = (x, y) => {
       x = Math.max(0, Math.min(W - 1, x)); y = Math.max(0, Math.min(H - 1, y));
       const k = (y * W + x) * 4;
-      return (0.3 * px[k] + 0.59 * px[k + 1] + 0.11 * px[k + 2]) / 255;
+      return (0.3 * px[k] + 0.59 * px[k + 1] + 0.11 * px[k + 2]) / 255 * (px[k + 3] / 255);
     };
+    const body = []; // grid spots that are on the person (the soft shadow around them is under 0.45)
+    for (let k = 0; k < W * H; k++) if (px[k * 4 + 3] > 150) body.push(k);
 
     const pos = new Float32Array(COUNT * 3), col = new Float32Array(COUNT * 3), shape = new Float32Array(COUNT * 3);
     cells.forEach((cell, i) => {
-      const x = Math.min(W - 1, Math.floor(cell.fx * W)), y = Math.min(H - 1, Math.floor(cell.fy * H));
-      const k = (y * W + x) * 4;
-      pos[i * 3] = (cell.fx * 2 - 1) * AX; pos[i * 3 + 1] = 1 - cell.fy * 2; pos[i * 3 + 2] = 0;
+      const spotK = body[Math.floor(i * body.length / COUNT)];
+      const x = spotK % W, y = Math.floor(spotK / W), k = spotK * 4;
+      pos[i * 3] = ((x + 0.5 + cell.jx * 0.9) / W * 2 - 1) * AX;
+      pos[i * 3 + 1] = 1 - (y + 0.5 + cell.jy * 0.9) / H * 2;
+      if (cell.fleck) {
+        const d = 0.12 + cell.seed * cell.seed * 0.5;
+        pos[i * 3] += Math.cos(cell.ang) * d; pos[i * 3 + 1] += Math.sin(cell.ang) * d;
+        col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 1;
+        shape[i * 3] = cell.ang; shape[i * 3 + 1] = 1.2; shape[i * 3 + 2] = 0.4 + cell.seed * 0.5;
+        return;
+      }
       col[i * 3] = px[k] / 255; col[i * 3 + 1] = px[k + 1] / 255; col[i * 3 + 2] = px[k + 2] / 255;
       // Sobel gradient: splats run along edges (thin across them) and shrink where there's detail.
       const gx = (lum(x + 1, y - 1) + 2 * lum(x + 1, y) + lum(x + 1, y + 1)) - (lum(x - 1, y - 1) + 2 * lum(x - 1, y) + lum(x - 1, y + 1));
@@ -74,12 +82,11 @@
     return { pos, col, shape, photo };
   }
 
-  function scatterCloud() {
-    const pos = new Float32Array(COUNT * 3), col = new Float32Array(COUNT * 3), shape = new Float32Array(COUNT * 3);
+  function scatterCloud(colors) { // the first person's splats, flung across the header
+    const pos = new Float32Array(COUNT * 3), col = colors.slice(), shape = new Float32Array(COUNT * 3);
     cells.forEach((c, i) => {
       const d = 1.8 + c.seed * 2.2;
       pos[i * 3] = Math.cos(c.ang) * d; pos[i * 3 + 1] = Math.sin(c.ang) * d; pos[i * 3 + 2] = (c.seed - 0.5) * 3;
-      col[i * 3] = 0.72; col[i * 3 + 1] = 0.93; col[i * 3 + 2] = 0.94;
       shape[i * 3] = c.ang; shape[i * 3 + 1] = 1; shape[i * 3 + 2] = 1;
     });
     return { pos, col, shape };
@@ -112,7 +119,10 @@
 
   function setCaption(i) {
     nameEl.textContent = list[i].name;
+    leadEl.textContent = list[i].lead;
     rolesEl.textContent = list[i].roles;
+    stage.style.setProperty("--c", list[i].color);
+    stage.style.setProperty("--w", list[i].width);
     stage.classList.remove("caption-in", "caption-out");
     void stage.offsetWidth;
     stage.classList.add("caption-in");
@@ -128,7 +138,7 @@
     camera.position.set(0, 0, 3.9);
 
     const first = await loadMember(0);
-    const cloud = scatterCloud();
+    const cloud = scatterCloud(first.col);
     geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(cloud.pos, 3));
     geo.setAttribute("colA", new THREE.BufferAttribute(cloud.col, 3));
@@ -139,15 +149,14 @@
     geo.setAttribute("shB", new THREE.BufferAttribute(first.shape.slice(), 3));
     geo.setAttribute("seed", new THREE.Float32BufferAttribute(cells.map((c) => c.seed), 1));
     geo.setAttribute("psize", new THREE.Float32BufferAttribute(cells.map((c) => c.size), 1));
-    geo.setAttribute("edge", new THREE.Float32BufferAttribute(cells.map((c) => c.edge), 1));
     mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
       uniforms: { uMix: { value: 0 }, uCell: { value: 2 / H }, uScale: { value: 1 }, uTime: { value: 0 } },
       vertexShader: `
         attribute vec3 colA; attribute vec3 posB; attribute vec3 colB; attribute vec3 shA; attribute vec3 shB;
-        attribute float seed; attribute float psize; attribute float edge;
+        attribute float seed; attribute float psize;
         uniform float uMix, uCell, uScale, uTime;
-        varying vec3 vCol; varying float vA; varying float vAng; varying float vAn;
+        varying vec3 vCol; varying float vAng; varying float vAn;
         void main() {
           float k = clamp(uMix * 1.5 - seed * 0.5, 0.0, 1.0);
           k = k * k * (3.0 - 2.0 * k);
@@ -160,17 +169,16 @@
           gl_Position = projectionMatrix * mv;
           gl_PointSize = psize * sh.z * uCell * 7.8 * uScale / -mv.z;
           vCol = mix(colA, colB, k);
-          vA = mix(0.35, 1.0, edge);
           vAng = sh.x; vAn = sh.y;
         }`,
       fragmentShader: `
-        varying vec3 vCol; varying float vA; varying float vAng; varying float vAn;
+        varying vec3 vCol; varying float vAng; varying float vAn;
         void main() {
           vec2 d = gl_PointCoord - 0.5;
           float c = cos(vAng), s = sin(vAng);
           vec2 q = vec2(c * d.x + s * d.y, -s * d.x + c * d.y) * 2.0;   // rotate into the splat's own axes
           float r2 = q.x * q.x + (q.y * vAn) * (q.y * vAn);            // ellipse: long along x
-          float a = exp(-4.5 * r2) * vA;
+          float a = exp(-4.5 * r2);
           if (a < 0.02) discard;
           gl_FragColor = vec4(vCol * a, a);
         }`,
@@ -178,10 +186,10 @@
       blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     });
     points = new THREE.Points(geo, mat);
+    points.frustumCulled = false;
     scene.add(points);
 
-    // The real photo, on a plane the same size as the splat layout, faded in once the splats have assembled.
-    // Its border is broken up with noise so it keeps the splats' dissolved edge.
+    // The real cutout, on a plane the same size as the splat layout, faded in once the splats have assembled.
     photoMat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, depthTest: false,
       uniforms: { uMap: { value: null }, uFade: { value: 0 } },
@@ -191,14 +199,11 @@
       fragmentShader: `
         uniform sampler2D uMap; uniform float uFade;
         varying vec2 vUv;
-        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         void main() {
-          float fy = 1.0 - vUv.y;
-          float edge = min(min(vUv.x, 1.0 - vUv.x), min(fy * 1.2, 1.0 - fy)) * 2.0;
-          float rough = (hash(floor(vUv * vec2(75.0, 100.0))) - 0.5) * 0.12;
-          float a = smoothstep(0.06, 0.24, edge + rough) * uFade;
+          vec4 p = texture2D(uMap, vUv);
+          float a = p.a * uFade;
           if (a < 0.01) discard;
-          gl_FragColor = vec4(texture2D(uMap, vUv).rgb * a, a);
+          gl_FragColor = vec4(p.rgb * a, a);
         }`,
       blending: THREE.CustomBlending,
       blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -208,9 +213,6 @@
     points.add(plane); // tilts with the splats
     setPhoto(first.photo);
     resize();
-    stage.classList.add("ready");
-
-    setCaption(0);
     phase = "morph"; phaseStart = performance.now();
     loadMember(1);
     cancelAnimationFrame(raf);
@@ -240,12 +242,13 @@
 
   function resize() {
     if (!renderer) return;
-    const r = canvas.getBoundingClientRect();
+    const r = canvas.getBoundingClientRect(), s = spot.getBoundingClientRect();
     if (!r.width || !r.height) return;
     renderer.setSize(r.width, r.height, false);
-    camera.aspect = r.width / r.height;
-    camera.updateProjectionMatrix();
-    mat.uniforms.uScale.value = r.height * renderer.getPixelRatio();
+    // Aim the camera at the spot, then widen the view to the rest of the header.
+    camera.aspect = s.width / s.height;
+    camera.setViewOffset(s.width, s.height, r.left - s.left, r.top - s.top, r.width, r.height);
+    mat.uniforms.uScale.value = s.height * renderer.getPixelRatio();
   }
 
   function frame(now) {
@@ -297,10 +300,20 @@
   canvas.addEventListener("pointercancel", () => { drag = null; target = { x: 0, y: 0 }; });
   canvas.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !drag) target = { x: 0, y: 0 }; });
 
-  addEventListener("resize", resize);
+  // The name shows right away; the person follows once three.js is here. If it can't load, use the plain cutout.
+  setCaption(0);
+  function fallback(err) {
+    console.error("Team splat:", err);
+    canvas.hidden = true;
+    const img = new Image();
+    img.src = list[0].src; img.alt = list[0].name;
+    spot.append(img);
+  }
+
+  new ResizeObserver(resize).observe(stage);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (visible && !started) start().catch((err) => { console.error("Team splat:", err); stage.hidden = true; });
+    if (visible && !started) start().catch(fallback);
     cancelAnimationFrame(raf);
     if (visible && points) raf = requestAnimationFrame(frame);
   }).observe(stage);

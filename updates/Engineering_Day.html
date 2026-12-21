@@ -3,58 +3,42 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Blog Post Template</title>
+  <title>Engineering Day - FbnF Robotics</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;600&display=swap">
   <link rel="stylesheet" href="../style.css" />
   <link rel="stylesheet" href="../navbar.css" />
+  <link rel="stylesheet" href="blog.css" />
   <script src="../script.js" defer></script>
 </head>
 <body>
   <div id="navbar-placeholder"></div>
 
-  <main class="hero blog-hero">
-    <div class="hero-content">
-      <div class="hero-intro">
-        <!-- Back Button -->
-        <!-- You can customize the link below if your updates section is located elsewhere -->
-        <div style="margin-bottom: 1rem;">
+  <main class="blog-hero">
+    <div class="blog-post-wrap">
+      <a href="Blog_main.html" class="back-link">← Back to updates</a>
+      <h1 class="blog-post-title">Engineering Day</h1>
+
+      <div class="blog-post-meta">
+        <div class="recap-headshot-row">
+          <img src="../Images/web/Headshots/Coach_Sidd.webp" alt="Author" />
         </div>
+        <span>Feb 16, 2025</span>
+      </div>
 
-        <!-- Blog Title -->
-        <!-- TODO: Replace 'Your Blog Title Here' with your actual blog post title -->
-        <h1 class="hero-heading" style="text-align: center;">
-          <span class="highlight">Engineering Day</span>
-        </h1>
-
-        <!-- Author and Date -->
-        <!-- TODO: Update the image src to your headshot or relevant author image -->
-        <!-- TODO: Replace 'Coach Name | Month Day, Year' with the actual author name and publication date -->
-        <div style="text-align: center; margin-top: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
-          <img src="../Images/Headshots/Coach_Sidd.jpg" alt="Author" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover;">
-          <span style="font-size: 1rem; color: #444;"> | Feb 16, 2025</span>
-        </div>
-
-        <!-- Spacer -->
-        <div style="height: 1rem;"></div>
-
-        <!-- Summary -->
-        <!-- TODO: Write a concise summary of your blog post here to engage readers -->
-        <p class="hero-subtext" style="text-align: center;">
+      <p class="blog-post-summary">
           On February 16, 2025, our team had the chance to participate in Engineering Day at the Peoria Riverfront Museum. The annual event brings together 
           engineering companies, local organizations, and student groups to showcase what they’re working on and to inspire kids and families to explore STEM.<br>
           As one of the demonstrators, Team F.B.N.F. was proud to bring our FTC robot to the floor, letting visitors take control, ask questions, and learn firsthand what FIRST robotics is all about.
-        </p>
-      </div>
+        
+      </p>
 
-      <div class="hero-latest">
-        <!-- TODO: Replace the image below with an image relevant to your blog post -->
-        <img src="../Images/Blog_Images/Engineering_Day.jpg" alt="Blog Image" style="width: 100%; border-radius: 10px;" />
-      </div>
+      <img src="../Images/web/Engineering_Day.webp" alt="Visitors driving our robot at Engineering Day" class="blog-hero-image" />
     </div>
+    <div class="blog-tear"></div>
   </main>
 
-  <!-- Full blog post content -->
-  <!-- TODO: Replace the placeholder paragraphs below with the full content of your blog post -->
-  <section style="max-width: 700px; margin: 2rem auto; font-size: 1rem; line-height: 1.6;">
+  <section class="blog-post-content">
     <p>
       We brought our 2024–2025 Into the Deep robot and set up a space where visitors could see it up close and even take the controls. Throughout the day, people of all ages had the chance to drive the 
       robot while we explained the different mechanisms and systems that make it work. It was a great way to introduce the community to robotics and to share what FIRST is all about.<br>

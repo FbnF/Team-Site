@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Code Lab | FbnF Robotics</title>
+  <meta name="description" content="Write real FTC Java in your browser and watch a robot run it.">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../navbar.css?v=2">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.css">
+  <link rel="stylesheet" href="lab.css">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
+  <script src="../script.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/clike/clike.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/edit/closebrackets.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/edit/matchbrackets.js" defer></script>
+  <script type="module" src="js/code.js"></script>
+</head>
+<body class="lab work">
+  <div id="navbar-placeholder"></div>
+  <div class="bar">
+    <a class="back" href="index.html">← All lessons</a>
+    <select id="pick" aria-label="Choose a lesson"></select>
+    <span class="sp"></span>
+    <a class="btn hide" href="builder.html">Robot Builder</a>
+    <a class="btn hide" href="calculator.html">Calculator</a>
+  </div>
+  <div class="tabs" role="tablist"><button role="tab" data-t="lesson">Lesson</button><button role="tab" data-t="code">Code</button><button role="tab" data-t="robot">Robot</button></div>
+  <main class="panes" data-tab="lesson">
+    <section class="s-lesson" aria-label="Lesson">
+      <div class="lesson" id="lesson"></div>
+      <div class="lnav"><a class="btn" id="prev">← Back</a><a class="btn" id="next">Next →</a></div>
+    </section>
+    <section class="s-code" aria-label="Code">
+      <div class="edbar"><span class="file" id="file"></span><span class="sp"></span>
+        <button class="btn" id="reset" type="button">Reset</button><button class="btn" id="solve" type="button">Solution</button><button class="btn" id="copy" type="button">Copy</button><button class="btn" id="share" type="button">Share</button><button class="btn primary" id="check" type="button">Check my code</button></div>
+      <div class="edwrap"><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Java code"></textarea></div>
+      <div class="out" id="out" aria-live="polite"></div>
+    </section>
+    <section class="s-robot" aria-label="Robot">
+      <div class="stage"><div class="view" id="view"></div><div class="msg3d" id="msg3d">Loading the 3D view…</div>
+        <div class="cams"><button class="btn" type="button" data-cam="home">3D</button><button class="btn" type="button" data-cam="top">Top</button><button class="btn" type="button" data-cam="robot" aria-pressed="false">Follow</button></div></div>
+      <div class="ds"><button class="btn primary" id="go" type="button">INIT</button><span class="st" id="st" role="status"></span>
+        <label id="l-color">Card <select id="b-color"></select></label>
+        <label id="l-dist">Object distance <input type="range" id="b-dist" min="1" max="24" step="0.5"><output id="o-dist"></output></label>
+        <label id="l-batt">Battery <input type="range" id="b-batt" min="60" max="100" step="5" value="100"><output id="o-batt">100%</output></label>
+        <button class="btn" id="bump" type="button">Bump</button>
+        <label>Speed <select id="speed"><option value="1">1×</option><option value="0.5">½×</option><option value="0.25">¼×</option></select></label></div>
+      <div class="read"><div class="tele"><h3>Driver Station</h3><div id="tele"></div></div><div class="graph"><div class="keys" id="keys"></div><div class="plot"><canvas id="plot" aria-label="Graph of telemetry over time" role="img"></canvas></div></div></div>
+      <div class="pad" id="pad">
+        <figure><div class="stick" data-s="left"><i></i></div><figcaption>Left stick<br>arrow keys</figcaption></figure>
+        <div class="dpad" aria-label="D-pad"><button class="pb p1" data-b="dpad_up" aria-label="D-pad up">↑</button><button class="pb p2" data-b="dpad_left" aria-label="D-pad left">←</button><button class="pb p3" data-b="dpad_right" aria-label="D-pad right">→</button><button class="pb p4" data-b="dpad_down" aria-label="D-pad down">↓</button></div>
+        <div class="shl"><button class="pb sq" data-b="left_bumper" title="Q key">LB</button><button class="pb sq" data-b="right_bumper" title="E key">RB</button></div>
+        <div class="abxy"><button class="pb p1" data-b="y">Y</button><button class="pb p2" data-b="x">X</button><button class="pb p3" data-b="b">B</button><button class="pb p4" data-b="a">A</button></div>
+        <figure><div class="stick" data-s="right"><i></i></div><figcaption>Right stick<br>I J K L</figcaption></figure>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

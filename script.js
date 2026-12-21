@@ -29,14 +29,84 @@
     "rgba(5,150,105,0.3)"
   ];
 
-  let compareTeams = []; // [{number, name, stats}], max 3
+  let compareTeams = []; // [{number, name, stats, auto}], max 3; auto = we picked it, not the visitor
 
   async function scoutFetch(path) {
-    const response = await fetch(`${BASE_URL}/${path}`);
+    const url = `${BASE_URL}/${path}`;
+    let response = await fetch(url).catch(() => null);
+    if (!response || response.status === 429 || response.status >= 500) {
+      // FTC Scout turns a visitor away for 10 seconds after about 30 quick requests; wait it out and ask once more
+      await new Promise((resolve) => setTimeout(resolve, 11000));
+      response = await fetch(url);
+    }
     if (!response.ok) {
       throw new Error(`FTC Scout API returned ${response.status} for ${path}`);
     }
     return response.json();
+  }
+
+  // Every event in Illinois in one request, so the page doesn't have to ask about each one.
+  let regionEvents;
+  function loadRegionEvents() {
+    regionEvents ||= scoutFetch(`events/search/${FTC_CONFIG.season}?region=USIL&limit=500`)
+      .then((events) => (Array.isArray(events) ? events : []))
+      .catch(() => []);
+    return regionEvents;
+  }
+
+  // Matches at an event, fetched once per visit however many teams were there.
+  const eventMatches = new Map();
+  function loadMatches(code) {
+    if (!eventMatches.has(code)) {
+      const loading = scoutFetch(`events/${FTC_CONFIG.season}/${encodeURIComponent(code)}/matches`);
+      loading.catch(() => eventMatches.delete(code));
+      eventMatches.set(code, loading);
+    }
+    return eventMatches.get(code);
+  }
+
+  // League ranking, worked out the way FIRST does it (Competition Manual, section 14): each team's
+  // best 10 matches from every meet in the league, where a match they haven't played counts as 0.
+  // Sorted by ranking points, then match points without penalties, hive tips and auto points.
+  // It gives the same order as the official page, which other websites can't read from:
+  // https://ftc-events.firstinspires.org/2026/region/USIL/league/CI
+  const LEAGUE_MATCHES = 10;
+
+  function rankLeague(matches) {
+    const teams = new Map();
+    for (const m of matches) {
+      if (!m.hasBeenPlayed || m.tournamentLevel !== "Quals" || !m.scores) continue;
+      for (const t of m.teams || []) {
+        if (!teams.has(t.teamNumber)) teams.set(t.teamNumber, []);
+        if (t.surrogate) continue;                      // a fill-in match doesn't count for that team
+        const [us, them] = t.alliance === "Red" ? [m.scores.red, m.scores.blue] : [m.scores.blue, m.scores.red];
+        const bonus = Object.keys(us).filter((key) => /rp$/i.test(key) && us[key] === true).length;
+        const result = us.totalPoints > them.totalPoints ? 3 : us.totalPoints === them.totalPoints ? 1 : 0;
+        const points = t.dq || t.noShow ? 0 : result + bonus;
+        teams.get(t.teamNumber).push([points, us.totalPointsNp, us.tips || 0, us.autoPoints]);
+      }
+    }
+    const compare = (a, b) => {
+      const i = a.findIndex((value, k) => value !== b[k]);
+      return i < 0 ? 0 : b[i] - a[i];
+    };
+    return [...teams]
+      .map(([number, played]) => {
+        const best = played.sort(compare).slice(0, LEAGUE_MATCHES);
+        return { number, totals: [0, 1, 2, 3].map((i) => best.reduce((sum, match) => sum + match[i], 0)) };
+      })
+      .sort((a, b) => compare(a.totals, b.totals))
+      .map((team) => team.number);
+  }
+
+  // Team numbers in our league, first place first. Empty before the first meet.
+  async function loadLeagueRanking(ourEvents) {
+    const ours = ourEvents.filter((e) => e.leagueCode).pop();
+    if (!ours) return [];
+    const today = new Date().toISOString().slice(0, 10);
+    const meets = (await loadRegionEvents())
+      .filter((e) => e.type === "LeagueMeet" && e.leagueCode === ours.leagueCode && e.start <= today);
+    return rankLeague((await Promise.all(meets.map((e) => loadMatches(e.code)))).flat());
   }
 
   async function loadTeamEvents(teamNumber) {
@@ -44,8 +114,9 @@
     if (!Array.isArray(participations)) {
       throw new Error("FTC Scout returned an invalid team event list.");
     }
+    const known = await loadRegionEvents();
     const events = await Promise.all(participations.map(async (participation) => {
-      const event = await scoutFetch(
+      const event = known.find((e) => e.code === participation.eventCode) || await scoutFetch(
         `events/${FTC_CONFIG.season}/${encodeURIComponent(participation.eventCode)}`
       );
       if (!event.code || typeof event.name !== "string" ||
@@ -303,16 +374,15 @@
       }
 
       awardsRoot.innerHTML = awards
-        .map((item) => {
-          const placementText = item.placement ? ` · ${item.placement}` : "";
-          return `
+        .map((item) => `
             <div class="hero-award-item">
-              <div class="hero-award-top">🏆 ${item.award}</div>
-              <div class="hero-award-meta">${item.season || ""}</div>
-              <div class="hero-award-meta">${item.event}${placementText}</div>
-            </div>
-          `;
-        })
+              <div class="hero-award-wreath">
+                <div class="hero-award-top">${item.award.replace(/ Award$/, "").replace(" ", "<br>")}</div>
+                <div class="hero-award-place">${item.placement || "Award"}</div>
+              </div>
+              <div class="hero-award-season">${item.season || ""}</div>
+              <div class="hero-award-meta">${item.event}</div>
+            </div>`)
         .join("");
     } catch (err) {
       console.error("Awards error:", err);
@@ -447,15 +517,14 @@
     const eventChartSummaries = [];
 
     const today = new Date().toISOString().slice(0, 10);
+    // start every download now; the loop below then takes the results in order
+    for (const event of events) if (event.start <= today && !event.remote) loadMatches(event.code).catch(() => {});
     for (const event of events) {
       if (event.start > today || event.remote) continue;
-      const matches = await scoutFetch(
-        `events/${FTC_CONFIG.season}/${encodeURIComponent(event.code)}/matches`
-      );
+      const matches = await loadMatches(event.code);
       if (!Array.isArray(matches)) {
         throw new Error(`FTC Scout returned invalid matches for ${event.code}.`);
       }
-      matches.sort((a, b) => a.id - b.id);
 
       const eventRank = event.rank;
       const eventName = event.name || "";
@@ -466,13 +535,8 @@
         stateStats.rank = eventRank;
       }
 
-      if (eventIsLeague && eventRank !== null) {
-        leagueStats.rank = eventRank;
-        leagueStats.eventCode = event.code;
-        leagueStats.eventName = eventName;
-      }
-
-      const qualificationMatches = matches
+      const qualificationMatches = [...matches]
+        .sort((a, b) => a.id - b.id)
         .filter((m) => m.hasBeenPlayed && m.tournamentLevel === "Quals" && m.scores)
         .map((m) => {
           const myTeam = (m.teams || []).find(
@@ -611,9 +675,8 @@
       scheduleLoaded = true;
       const stats = await computeTeamStats(FTC_CONFIG.team, events);
       ourCachedStats = stats;
-      preloadLeagueLeaders(stats);
 
-      setText("league-rank", stats.leagueStats.rank !== null ? `#${stats.leagueStats.rank}` : "N/A");
+      showLeague(events);
       setText("state-rank", stats.stateStats.rank !== null ? `#${stats.stateStats.rank}` : "N/A");
 
       setText("avg-score", stats.totalMatches ? `${stats.avgScore}` : "N/A");
@@ -631,6 +694,9 @@
       setText("avg-auto", stats.totalMatches ? `${stats.avgAuto}` : "N/A");
       setText("league-record", stats.leagueRecord);
       setText("state-record", stats.stateRecord);
+      // no state cards until we've been to state
+      const wentToState = stats.stateTotal > 0 || stats.stateStats.rank !== null;
+      document.querySelectorAll(".state-only").forEach((card) => { card.hidden = !wentToState; });
 
       renderCharts(stats.allMatches, stats.eventChartSummaries);
       setText(
@@ -669,6 +735,10 @@
     return [ourCachedStats, ...compareTeams.map(t => t.stats)];
   }
 
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  }
+
   function allCompareLabels() {
     return [
       "FBNF · #21592",
@@ -689,7 +759,7 @@
         const label = team.name ? `${team.name} · #${team.number}` : `#${team.number}`;
         const color = TEAM_COLORS[i + 1];
         html += `<div class="compare-slot compare-slot--filled" style="border-color:${color};color:${color}">
-          <span class="slot-label">${label}</span>
+          <span class="slot-label">${escapeHtml(label)}</span>
           <button class="slot-remove" onclick="removeCompareTeam(${i})" aria-label="Remove">&times;</button>
         </div>`;
       } else {
@@ -753,7 +823,7 @@
       <div class="compare-hcell compare-label-col">Stat</div>
       ${allLabels.map((lbl, i) => `
         <div class="compare-hcell compare-val-col">
-          <span class="compare-badge" style="background:${TEAM_COLORS[i]};color:#fff;padding:0.25rem 0.65rem;border-radius:99px;font-size:0.75rem;font-weight:800;letter-spacing:0.04em;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${lbl}</span>
+          <span class="compare-badge" style="background:${TEAM_COLORS[i]}">${escapeHtml(lbl).replace(" · ", "<br>")}</span>
         </div>`).join("")}
     </div>`;
 
@@ -941,7 +1011,7 @@
       <div class="h2h-title">Head to Head</div>
       ${sections.map(s => `
         <div class="h2h-section">
-          <div class="h2h-heading">vs <span style="color:${s.color}">${s.label}</span></div>
+          <div class="h2h-heading">vs <span style="color:${s.color}">${escapeHtml(s.label)}</span></div>
           ${s.opponentMatches.length > 0 ? `<div class="h2h-chart-wrap"><canvas id="${s.canvasId}"></canvas></div>` : ""}
           ${s.partnerMatches.length > 0 ? `<div class="h2h-partners">Partnered ${s.partnerMatches.length}× · alliance scores: ${s.partnerMatches.map(m => `${shortEventName(m.eventName)} ${formatMatchLabel(m.description)} — ${m.ourScore}`).join(", ")}</div>` : ""}
         </div>
@@ -1018,50 +1088,110 @@
     document.getElementById("compare-table").hidden = false;
   }
 
-  async function handleCompare() {
-    const input   = document.getElementById("compare-team-input");
-    const btn     = document.getElementById("compare-btn");
+  function showCompareError(text) {
     const errorEl = document.getElementById("compare-error");
-    const loadingEl = document.getElementById("compare-loading");
-
-    const rawVal     = (input.value || "").trim();
-    const teamNumber = parseInt(rawVal, 10);
-
-    if (!rawVal || isNaN(teamNumber) || teamNumber < 1 || teamNumber > 99999) {
-      errorEl.textContent = "Please enter a valid FTC team number (1–99999).";
-      errorEl.hidden = false;
-      return;
-    }
-
-    if (compareTeams.length >= 3) {
-      errorEl.textContent = "Remove a team slot first to add another.";
-      errorEl.hidden = false;
-      return;
-    }
-
-    if (+teamNumber === +FTC_CONFIG.team) {
-      errorEl.textContent = "That's us! Enter a different team number.";
-      errorEl.hidden = false;
-      return;
-    }
-
-    if (compareTeams.some(t => t.number === teamNumber)) {
-      errorEl.textContent = `Team ${teamNumber} is already in the comparison.`;
-      errorEl.hidden = false;
-      return;
-    }
-
-    if (await addCompareTeam(teamNumber)) input.value = "";
+    errorEl.textContent = text;
+    errorEl.hidden = !text;
   }
 
-  async function addCompareTeam(teamNumber, quiet = false) {
+  // ─── Team search: a number adds that team, a name lists the matches to pick from ───
+
+  const LIST_MAX = 8;
+  let searchId = 0; // so a slow answer to an old search can't replace a newer one
+
+  function hideTeamList() {
+    searchId++;
+    const list = document.getElementById("compare-results");
+    list.hidden = true;
+    list.replaceChildren();
+  }
+
+  async function findTeams(text) {
+    const found = await scoutFetch(`teams/search?searchText=${encodeURIComponent(text)}`);
+    const teams = (Array.isArray(found) ? found : [])
+      .filter((t) => String(t.number) !== FTC_CONFIG.team && !compareTeams.some((c) => c.number === t.number));
+    // teams we're likely to play first, otherwise in FTC Scout's order (best match first)
+    const near = (t) => (t.country === "USA" && t.state === "IL" ? 0 : 1);
+    return teams.sort((a, b) => near(a) - near(b));
+  }
+
+  function showTeamList(teams) {
+    const list = document.getElementById("compare-results");
+    list.replaceChildren(...teams.slice(0, LIST_MAX).map((team) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      const name = document.createElement("strong");
+      name.textContent = team.name;
+      const detail = document.createElement("span");
+      detail.textContent = [`#${team.number}`, team.city, team.country === "USA" ? team.state : team.country]
+        .filter(Boolean).join(" · ");
+      button.append(name, detail);
+      button.addEventListener("click", () => pickTeam(team.number));
+      const item = document.createElement("li");
+      item.append(button);
+      return item;
+    }));
+    if (teams.length > LIST_MAX) {
+      const more = document.createElement("li");
+      more.className = "compare-results-more";
+      more.textContent = `${teams.length - LIST_MAX} more. Type more of the name, or use the team number.`;
+      list.append(more);
+    }
+    list.hidden = !teams.length;
+  }
+
+  async function pickTeam(teamNumber) {
+    hideTeamList();
+    if (await addCompareTeam(teamNumber)) document.getElementById("compare-team-input").value = "";
+  }
+
+  // submit = they pressed Enter or Add Team, instead of still typing
+  async function searchTeams(submit) {
+    const text = document.getElementById("compare-team-input").value.trim();
+    hideTeamList();
+    const id = searchId;
+    if (submit) showCompareError("");
+    if (/^#?\d+$/.test(text)) {
+      if (!submit) return;
+      const number = Number(text.replace("#", ""));
+      if (String(number) === FTC_CONFIG.team) return showCompareError("That's us! Pick a different team.");
+      if (compareTeams.some((t) => t.number === number)) return showCompareError(`Team ${number} is already in the comparison.`);
+      return pickTeam(number);
+    }
+    if (text.length < (submit ? 2 : 3)) {
+      if (submit) showCompareError("Type a team name or number.");
+      return;
+    }
+    const shown = compareTeams.find((t) => t.name.toLowerCase() === text.toLowerCase());
+    if (submit && shown) showCompareError(`${shown.name} (#${shown.number}) is already in the comparison.`);
+    try {
+      const teams = await findTeams(text);
+      if (id !== searchId) return;
+      if (submit && teams.length === 1 && !shown) return pickTeam(teams[0].number);
+      showTeamList(teams);
+      if (submit && !teams.length && !shown) showCompareError(`No other team found for "${text}". Check the spelling, or use the team number.`);
+    } catch (err) {
+      console.error("Team search:", err);
+      if (submit && id === searchId) showCompareError("Couldn't search FTC Scout right now. Try the team number, or try again later.");
+    }
+  }
+
+  // auto = part of the line-up we pick ourselves
+  async function addCompareTeam(teamNumber, auto = false) {
     const btn     = document.getElementById("compare-btn");
-    const errorEl = document.getElementById("compare-error");
     const loadingEl = document.getElementById("compare-loading");
-    if (!btn || !errorEl || !loadingEl) return false;
-    if (compareTeams.length >= 3 || compareTeams.some(t => t.number === teamNumber)) return false;
+    if (!btn || !loadingEl) return false;
+    // A visitor's pick takes the place of the last team we picked; their own picks are never replaced.
+    const slot = () => {
+      if (compareTeams.some((t) => t.number === teamNumber)) return -1;
+      return compareTeams.length < 3 ? compareTeams.length : auto ? -1 : compareTeams.findLastIndex((t) => t.auto);
+    };
+    if (slot() < 0) {
+      if (!auto) showCompareError("Remove a team first to add another.");
+      return false;
+    }
     btn.disabled = true;
-    errorEl.hidden = true;
+    if (!auto) showCompareError("");
     loadingEl.hidden = false;
     loadingEl.textContent = `Fetching stats for team ${teamNumber}…`;
 
@@ -1071,51 +1201,58 @@
         scoutFetch(`teams/${teamNumber}`).then(team => team.name)
       ]);
 
-      loadingEl.hidden = true;
-
       if (!ourCachedStats) {
-        errorEl.textContent = "Our stats haven't loaded yet — please wait a moment and try again.";
-        errorEl.hidden = false;
+        showCompareError("Our stats haven't loaded yet — please wait a moment and try again.");
         return false;
       }
-      if (compareTeams.length >= 3 || compareTeams.some(t => t.number === teamNumber)) return false;
+      if (!theirStats.totalMatches) {
+        if (!auto) showCompareError(`${teamName} (#${teamNumber}) hasn't played any matches this season yet.`);
+        return false;
+      }
+      const at = slot();
+      if (at < 0) return false;
 
-      compareTeams.push({ number: teamNumber, name: teamName, stats: theirStats });
+      compareTeams[at] = { number: teamNumber, name: teamName, stats: theirStats, auto };
+      if (!auto) setText("compare-default-note", "");
       renderSlots();
       refreshCompare();
       return true;
 
     } catch (err) {
-      loadingEl.hidden = true;
-      if (!quiet) {
-        errorEl.textContent = `Could not load data for team ${teamNumber}. Check that the number is correct and the team competed in the ${FTC_CONFIG.season} season.`;
-        errorEl.hidden = false;
-      }
+      if (!auto) showCompareError(`Could not load team ${teamNumber}. Check that the number is right.`);
       console.error("Compare error:", err);
-      return false;
+      return null; // couldn't load, as opposed to false: loaded but not added
     } finally {
+      loadingEl.hidden = true;
       btn.disabled = false;
     }
   }
 
-  // Default line-up: the top 3 teams ranked ahead of us at the league meet our league rank comes from.
-  async function preloadLeagueLeaders(stats) {
-    const code = stats.leagueStats.eventCode, ourRank = stats.leagueStats.rank;
-    if (!code || !ourRank || ourRank <= 1 || compareTeams.length) return;
+  // Our league rank, and the teams the comparison starts with: the top 3 in the league. When we're in
+  // the top 3 ourselves, that's the teams around us. It follows the results, so nobody has to update it.
+  async function showLeague(events) {
     try {
-      const teams = await scoutFetch(`events/${FTC_CONFIG.season}/${encodeURIComponent(code)}/teams`);
-      const ahead = (Array.isArray(teams) ? teams : [])
-        .filter(t => t.stats && t.stats.rank && t.stats.rank < ourRank && String(t.teamNumber) !== String(FTC_CONFIG.team))
-        .sort((a, b) => a.stats.rank - b.stats.rank)
-        .slice(0, 3);
-      if (!ahead.length) return;
-      setText("compare-default-note", `Showing the top ${ahead.length === 1 ? "team" : ahead.length + " teams"} ahead of us at ${shortEventName(stats.leagueStats.eventName)}. Remove any of them to compare your own picks.`);
-      for (const t of ahead) {
-        if (compareTeams.length >= 3) break;          // a visitor already filled the slots
-        await addCompareTeam(Number(t.teamNumber), true);
+      const ranking = await loadLeagueRanking(events);
+      const rank = ranking.indexOf(Number(FTC_CONFIG.team)) + 1;
+      setText("league-rank", rank ? `#${rank}` : "N/A");
+      setText("league-rank-detail", rank ? `of ${ranking.length} teams` : "");
+      if (!rank) return;
+
+      let shown = 0;
+      for (const number of ranking.filter((n) => n !== Number(FTC_CONFIG.team)).slice(0, 3)) {
+        if (compareTeams.some((c) => !c.auto)) return;       // a visitor started picking
+        if (await addCompareTeam(number, true)) shown++;
       }
+      if (!shown || compareTeams.some((c) => !c.auto)) return;
+      const group = shown === 1 ? "team" : `${shown} teams`;
+      setText("compare-default-note", rank === 1
+        ? `We're #1 in our league! Showing the ${group} right behind us.`
+        : rank <= 3
+          ? `We're #${rank} in our league. Showing the ${group} closest to us.`
+          : `We're #${rank} in our league. Showing the top ${group}.`);
     } catch (err) {
-      console.error("Default compare line-up:", err);
+      console.error("League ranking:", err);
+      setText("league-rank", "N/A");
     }
   }
 
@@ -1125,15 +1262,25 @@
     injectNavbar();
     loadCarousel();
     loadAwards();
-    fetchTelemetry();
+    if (document.getElementById("snapshot")) fetchTelemetry();     // only the homepage shows the stats
     renderSlots();
-
-    const compareBtn = document.getElementById("compare-btn");
-    if (compareBtn) compareBtn.addEventListener("click", handleCompare);
 
     const compareInput = document.getElementById("compare-team-input");
     if (compareInput) {
-      compareInput.addEventListener("keydown", e => { if (e.key === "Enter") handleCompare(); });
+      let typing;
+      compareInput.addEventListener("input", () => {
+        clearTimeout(typing);
+        showCompareError("");
+        typing = setTimeout(searchTeams, 350, false);
+      });
+      document.getElementById("compare-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        clearTimeout(typing);
+        searchTeams(true);
+      });
+      document.getElementById("compare-form").addEventListener("keydown", (e) => {
+        if (e.key === "Escape") hideTeamList();
+      });
     }
   });
 })();

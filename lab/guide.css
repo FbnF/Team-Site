@@ -1,0 +1,205 @@
+html { overflow-x: hidden; }
+.guide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+.guide code, .guide pre { font-family: Menlo, Consolas, monospace; font-size: .86em; }
+.guide button, .guide select { font: inherit; font-size: .9rem; min-height: 38px; border: 1px solid #9aa3a5; border-radius: 4px; background: #fff; color: #222; }
+.guide button { padding: .3rem .9rem; cursor: pointer; }
+.guide button:hover:not(:disabled) { background: #eef3f2; }
+.guide button:disabled, .guide select:disabled { opacity: .45; cursor: default; }
+.guide [hidden] { display: none !important; }
+
+/* left: what to do, and the code */
+.lesson { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #2b2b2b; color: #fff; }
+.step { position: relative; padding: .6rem 1rem .5rem 1.5rem; min-height: 9.8rem; }
+#phases { display: flex; gap: 1.1rem; margin-right: auto; font-size: .85rem; font-weight: 600; color: #6f777c; }
+#phases span { transition: color .3s; }
+#phases .here { color: #fff; }
+#phases .past { color: #2aa79c; }
+.step header { display: flex; align-items: center; }
+.step h2 { font-size: 1.45rem; font-weight: 650; letter-spacing: -.01em; line-height: 1.2; margin-top: .2rem; }
+.step.ok h2::after { content: ""; display: inline-block; width: .34em; height: .68em; margin-left: .5em; border: solid #2aa79c; border-width: 0 .13em .13em 0; transform: rotate(42deg) translateY(-.08em); }
+.step #step-text { color: #b9c0c6; font-size: 1rem; line-height: 1.55; margin-top: .35rem; max-width: 60ch; }
+#want { display: block; margin-top: .7rem; color: #8c959c; line-height: 1.5; white-space: pre-wrap; }
+#want .on { color: #fff; }
+.step #step-text a { color: #5cc4ba; }
+.step #step-text code { color: #e6e9eb; }
+.guide .step header button { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: #d5dade; display: grid; place-items: center; }
+.guide .step header button:hover:not(:disabled) { background: #3c3f41; }
+.guide .step header button:disabled { opacity: .25; }
+.guide .step.ok #next:not(:disabled) { background: #2aa79c; color: #10211f; margin-left: .3rem; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tab { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 1.1rem 0 1.5rem; border-bottom: 1px solid #3c3f41; font-size: .85rem; color: #a9b7c6; }
+.guide .tab button { border: 0; background: none; color: #8c959c; font-size: .85rem; min-height: 34px; padding: 0 .4rem; }
+.guide .tab button:hover { color: #fff; background: none; }
+.fold { color: #8c959c; background: #383b3d; border-radius: 3px; padding: 0 .4em; cursor: pointer; }
+.explain { margin: .25rem 1rem .5rem 4px; padding: .1rem 0 .1rem .8rem; border-left: 2px solid #2aa79c; color: #c3c9ce; font: .9rem/1.5 -apple-system, "Segoe UI", sans-serif; white-space: normal; max-width: 30rem; }
+.explain div { animation: appear .25s; }
+.explain div + div { margin-top: .3rem; }
+.guide .explain code { color: #fff; margin-right: .6em; font-size: .84rem; }
+.explain .extra { color: #ffd34d; }
+@keyframes appear { from { opacity: 0; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .guide * { animation: none !important; transition: none !important; } }
+.ghost { color: #7d868c; cursor: pointer; }
+.ghost kbd { font: 600 .72em/1 -apple-system, "Segoe UI", sans-serif; margin-left: .8em; padding: .2em .45em; border: 1px solid #5d656a; border-radius: 3px; color: #a9b7c6; }
+.CodeMirror-hints { background: #3c3f41; border: 1px solid #55595c; border-radius: 4px; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); font: 13px/1.5 Menlo, Consolas, monospace; padding: 3px; max-height: 11.5em; }
+.CodeMirror-hint { color: #d5dade; padding: .15em .6em; border-radius: 2px; max-width: none; display: flex; justify-content: space-between; gap: 2.5em; }
+.CodeMirror-hint i { color: #8c959c; font-style: normal; }
+.CodeMirror-hints.darcula li.CodeMirror-hint-active { background: #2f65ca !important; color: #fff !important; }
+.CodeMirror-hints.darcula li.CodeMirror-hint-active i { color: #cfdcf5; }
+.CodeMirror-hints.darcula li.CodeMirror-hint.note { background: none !important; color: #d5dade !important; font-family: -apple-system, "Segoe UI", sans-serif; }
+.code { flex: 1 0 200px; min-height: 0; position: relative; background: #2b2b2b; }
+.code .CodeMirror, .code textarea { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; font: 12.5px/1.5 Menlo, Consolas, monospace; }
+.code .CodeMirror-lines { padding: .5rem 0; }
+.code .bad { background: #5c2b29; }
+
+/* right: the bench, with the controls under it */
+.right { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.desk { flex: 1 1 0; min-height: 280px; display: flex; }
+#bench { flex: 1; min-width: 0; position: relative; overflow: hidden; background: #cfc8bd; }
+
+/* the parts bin, next to the bench. Same colors as the code side. */
+.bin { flex: none; width: 14.5rem; display: flex; flex-direction: column; background: #2b2b2b; color: #d5dade; font-size: .85rem; }
+.bin.shut { width: 2.6rem; }
+.guide .bin-toggle { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 0; margin: 0; padding: .7rem .6rem .7rem 1rem; border: 0; border-bottom: 1px solid #3c3f41; border-radius: 0; background: none; color: #fff; font-weight: 600; font-size: .95rem; }
+.guide .bin-toggle:hover:not(:disabled) { background: #333537; }
+.bin-toggle svg { color: #8c959c; }
+.bin.shut .bin-toggle { flex-direction: column-reverse; justify-content: flex-end; gap: .7rem; padding: .8rem 0; height: 100%; border: 0; }
+.bin.shut .bin-toggle span { writing-mode: vertical-rl; }
+.bin.shut .bin-toggle svg { transform: rotate(180deg); }
+.bin.shut .bin-body { display: none; }
+.bin-body { flex: 1; overflow-y: auto; padding: .8rem .8rem 1rem; scrollbar-width: thin; scrollbar-color: #55595c transparent; }
+.bin h3 { margin: 1.2rem 0 .3rem; font-size: .8rem; font-weight: 600; color: #8c959c; }
+.bin ul { list-style: none; margin: 0; padding: 0; }
+.bin-parts { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.guide .bin .part { display: flex; flex-direction: column; align-items: stretch; width: 100%; min-height: 0; padding: .2rem .3rem .45rem; border: 1px solid transparent; border-radius: 6px; background: #333537; color: #d5dade; text-align: center; cursor: grab; touch-action: none; }
+.guide .bin .part:hover:not(:disabled) { background: #3a3d3f; border-color: #55595c; }
+.bin .part img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; pointer-events: none; }
+.bin .part b { font-weight: 500; font-size: .76rem; line-height: 1.25; }
+.bin .blocks .part { border-radius: 6px 6px 0 0; }
+.bin .colors { display: flex; justify-content: center; gap: .35rem; padding: 0 .3rem .45rem; background: #333537; border-radius: 0 0 6px 6px; }
+.guide .bin .swatch { width: 1.1rem; height: 1.1rem; min-height: 0; padding: 0; border: 0; border-radius: 3px; background: var(--c); cursor: grab; touch-action: none; }
+.guide .bin .swatch:hover:not(:disabled) { background: var(--c); box-shadow: 0 0 0 2px #d5dade; }
+.guide .bin .here { border-color: #2aa79c; box-shadow: 0 0 0 1px #2aa79c; animation: here 1.2s infinite; }
+.guide .bin .swatch.here { box-shadow: 0 0 0 2px #2aa79c; }
+@keyframes here { 50% { border-color: transparent; box-shadow: 0 0 0 1px transparent; } }
+.bin-mat li { display: flex; align-items: center; gap: .4rem; padding: .4rem 0; border-bottom: 1px solid #3c3f41; }
+.bin-mat li span { flex: 1; min-width: 0; }
+.bin-mat small { display: block; color: #8c959c; font-size: .75rem; }
+.bin-mat .empty { color: #6f777c; border: 0; }
+.guide .bin .put-back { flex: none; width: 1.6rem; height: 1.6rem; min-height: 0; padding: 0; border: 0; border-radius: 4px; background: none; font-size: 1.1rem; color: #8c959c; }
+.guide .bin .put-back:hover:not(:disabled) { background: #3c3f41; color: #fff; }
+.bin-config { margin-top: 1.2rem; }
+.bin-config summary { cursor: pointer; font-size: .8rem; font-weight: 600; color: #8c959c; }
+.bin-config summary:hover { color: #fff; }
+.bin-config p { margin: .4rem 0; color: #8c959c; font-size: .78rem; line-height: 1.4; }
+.bin-config fieldset { margin: .6rem 0 0; padding: 0; border: 0; }
+.bin-config legend { font-size: .75rem; color: #b9c0c6; margin-bottom: .25rem; }
+.bin-config label { display: flex; align-items: center; gap: .35rem; margin-bottom: .2rem; }
+.bin-config label span { width: .8rem; color: #6f777c; font-size: .75rem; }
+.guide .bin-config input, .guide .bin-config select { min-width: 0; min-height: 0; flex: 1; padding: .2rem .35rem; border: 1px solid #3c3f41; border-radius: 3px; background: #232425; color: #e6e9eb; font: .78rem Menlo, Consolas, monospace; }
+.guide .bin-config select { flex: none; width: 6.2rem; font-family: inherit; }
+.bin-config input:focus, .bin-config select:focus { outline: none; border-color: #2aa79c; }
+.bin-ghost { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -140%); padding: .3rem .6rem; border-radius: 4px; background: #2b2b2b; color: #fff; font-size: .8rem; white-space: nowrap; }
+.bin-ghost.ok { background: #00857d; }
+#bench canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+#rpm { white-space: pre-line; text-align: right; position: absolute; right: 1rem; top: .8rem; font: 600 1.15rem Menlo, Consolas, monospace; background: #fff; border-radius: 4px; padding: .2rem .6rem; }
+.controls { display: grid; grid-template-columns: auto minmax(0, 600px); justify-content: center; gap: 0 2rem; align-items: center; padding: .9rem 1.5rem; background: #d8d2c8; }
+
+/* for keyboards: shows up when you tab to it. Everyone else drags the wires. */
+.wiring { position: absolute; left: 1rem; bottom: 1rem; display: flex; gap: 1rem; padding: .5rem .75rem; background: #fff; border-radius: 4px; }
+.wiring:not(:focus-within) { opacity: 0; pointer-events: none; }
+.wiring label { font-size: .85rem; display: flex; align-items: center; gap: .4rem; }
+
+/* Driver Station, laid out like the FTC app */
+.ds { border: 7px solid #17181a; border-radius: 10px; background: #3a0708; color: #fff; font-family: Roboto, "Helvetica Neue", Arial, sans-serif; overflow: hidden; display: grid; grid-template: 30px 176px / minmax(0, 1fr) minmax(0, 1.15fr); }
+.ds .bar { grid-column: 1 / -1; display: flex; align-items: center; background: #6b1b1c; font-size: .8rem; white-space: nowrap; }
+.ds .bar b { align-self: stretch; display: flex; align-items: center; padding: 0 2rem 0 .9rem; font-weight: 500; background: linear-gradient(90deg, #3fae2a, #2f7d22); clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+.ds .bar b.off { background: #555; }
+.ds .user { margin-left: auto; display: flex; align-items: center; gap: .35rem; padding: 0 .9rem; opacity: .55; }
+.ds .user.on { opacity: 1; color: #7dff63; }
+.ds .volts { align-self: stretch; display: flex; align-items: center; padding: 0 .9rem; background: #7c9a2b; }
+.ds .op { position: relative; overflow: hidden; display: flex; flex-direction: column; border-right: 2px solid #a82222; background: radial-gradient(circle at 50% 105px, #5c0f10 0 118px, #3a0708 119px); }
+.ds .op strong { background: #a82222; font-weight: 500; font-size: .88rem; text-align: center; padding: .35rem .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds .dial { flex: 1; display: grid; place-items: center; }
+.guide .ds .dial button { width: 108px; height: 108px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; background: #fff; color: #9c1c1c; font-size: 1.35rem; font-weight: 500; box-shadow: 0 0 0 5px rgba(0, 0, 0, .28); }
+.guide .ds .dial #init { background: #cfc4c4; color: #5c0f10; }
+.guide .ds .dial button:hover { background: #ffe9e7; }
+.guide .ds .dial button:active { transform: scale(.96); }
+.guide .ds .dial #stop.small { position: absolute; left: 9px; top: 42px; width: 38px; height: 38px; box-shadow: none; }
+.ds #stop.small svg { width: 15px; }
+.ds .tele { padding: .55rem .75rem; font-size: .88rem; line-height: 1.45; overflow-y: auto; overflow-wrap: anywhere; }
+.ds #msg { margin: 0; }
+.ds #msg.err { color: #ffd34d; }
+.ds #telemetry { white-space: pre-wrap; }
+
+/* Logitech F310 */
+.gamepad { position: relative; width: 300px; height: 200px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.gamepad svg { position: absolute; inset: 0; }
+.gamepad button, .gamepad [data-stick] { position: absolute; padding: 0; min-height: 0; border: 0; background: #23262b; color: #fff; font-size: .8rem; font-weight: 700; touch-action: none; -webkit-touch-callout: none; }
+.gamepad button:hover:not(:disabled) { background: #3a3f46; }
+.gamepad .top { width: 62px; height: 17px; border-radius: 5px 5px 2px 2px; font-size: .65rem; }
+.gamepad .d { width: 21px; height: 21px; border-radius: 2px; background: #15171a; }
+.gamepad .round, .gamepad .round:hover:not(:disabled) { width: 29px; height: 29px; border-radius: 50%; background: var(--c); box-shadow: inset 0 -3px 5px rgba(0, 0, 0, .35), 0 0 0 2px #1a2336; text-shadow: 0 1px 1px rgba(0, 0, 0, .5); }
+.gamepad button.down, .gamepad button.down:hover { filter: brightness(1.5); transform: translateY(1px); box-shadow: 0 0 0 3px #fff; }
+.gamepad [data-stick] { width: 52px; height: 52px; border-radius: 50%; background: #111316; cursor: grab; }
+.gamepad [data-stick] span { position: absolute; inset: 7px; border-radius: 50%; background: radial-gradient(circle, #25282d 0 45%, #363a41 48% 100%); pointer-events: none; }
+
+/* things stay out of the way until they're needed */
+.guide:not(.run) .controls, .guide:not(.run) #rpm, .guide.wire .controls, .guide.wire #rpm, .guide:not(.drive) .gamepad, .guide.wire .code { display: none; }
+.guide:not(.drive) .controls { grid-template-columns: minmax(0, 600px); }
+.guide.close .controls { display: none; }               /* a step that only needs the bench */
+.controls > *, .guide:not(.wire) .lesson { animation: appear .4s; }
+
+/* on a computer, everything fits in the window */
+@media (min-width: 900px) and (min-height: 600px) {
+  body { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  .guide { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+}
+@media (min-width: 900px) and (max-width: 1250px) {
+  .controls { gap: 0 1rem; padding: .9rem .8rem; }
+  .gamepad { zoom: .85; }
+  .ds .bar b { padding-right: 1.5rem; }
+  .ds .user, .ds .volts { padding: 0 .5rem; }
+}
+@media (max-width: 899px), (max-height: 599px) {
+  .code { flex: none; height: 420px; }
+  .desk { flex: none; flex-direction: column; }
+  #bench { flex: none; height: 320px; }
+  .bin { width: auto; }
+  .bin.shut { width: auto; }
+  .guide .bin.shut .bin-toggle { flex-direction: row; justify-content: space-between; padding: .7rem .6rem .7rem 1rem; height: auto; }
+  .bin.shut .bin-toggle span { writing-mode: horizontal-tb; }
+  .bin-toggle svg { transform: rotate(90deg); }
+  .bin.shut .bin-toggle svg { transform: rotate(-90deg); }
+  .bin-parts { grid-template-columns: repeat(3, 1fr); }
+  .bin-body { max-height: 22rem; }
+}
+@media (min-width: 900px) {
+  .guide.wire { position: relative; grid-template-columns: minmax(0, 1fr); }
+  .guide.wire .lesson { position: absolute; z-index: 2; left: 1.5rem; top: 1.5rem; width: 23rem; border-radius: 8px; box-shadow: 0 8px 28px rgba(0, 0, 0, .3); }
+  .guide.wire .step { min-height: 9.6rem; }
+}
+@media (max-width: 899px) {
+  .guide.wire #bench { height: 430px; }
+  .guide { display: flex; flex-direction: column; }
+  .lesson { display: contents; }
+  .lesson h1 { order: 0; }
+  .step { order: 1; background: #2b2b2b; padding: 1.3rem .8rem 1.2rem 1.1rem; min-height: 0; }
+  .tab { order: 3; background: #2b2b2b; padding-left: 1.1rem; }
+  .right { order: 4; }
+  .code { order: 3; }
+  .controls { grid-template-columns: minmax(0, 1fr); padding: .9rem .8rem; }
+  .gamepad { order: 2; margin: 1rem auto 0; }
+}
+
+.files { display: flex; gap: 1.1rem; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.files a { padding: .4rem .1rem; color: #8c959c; text-decoration: none; border-bottom: 2px solid transparent; }
+.files a:hover { color: #fff; }
+.files a[aria-current] { color: #d5dade; border-color: #a9b7c6; }
+.tab > div { flex: none; }
+.guide.wire .tab > div:last-child { display: none; }
+
+/* ---- the robot build ---- */
+#bench .measure-tool { position: absolute; left: .7rem; bottom: .7rem; z-index: 2; font: 600 .82rem/1 system-ui, sans-serif; color: #d5dade; background: #2b2b2b; border: 1px solid #3c3f41; border-radius: 6px; padding: .5rem .8rem; cursor: pointer; }
+#bench .measure-tool[aria-pressed="true"] { background: #2aa79c; border-color: #2aa79c; color: #fff; }
+.tape-label { position: absolute; z-index: 2; transform: translate(-50%, -150%); pointer-events: none; font: 700 .8rem/1 ui-monospace, Menlo, monospace; color: #1b1c1e; background: #ffd34d; border-radius: 4px; padding: .3rem .45rem; white-space: nowrap; }
+#bench.field { background: #55595d; }

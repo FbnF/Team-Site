@@ -6,136 +6,49 @@
   <title>FbnF Robotics</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="navbar.css?v=2">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;600&display=swap">
+  <link rel="stylesheet" href="home.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
   <script src="script.js" defer></script>
+  <script src="learn.js" defer></script>
 </head>
 <body>
   <div id="navbar-placeholder"></div>
 
   <section id="hero" class="hero">
-    <div class="hero-content">
+    <div class="hero-poster">
       <div class="hero-intro">
-        <h1 class="hero-heading">
-          Hi! We're <span class="highlight">Fast but not Furious</span><br>
-          proudly competing as <span class="highlight">Team</span> <span class="highlight">#21592</span>
-        </h1>
-
-        <p class="hero-subtext">
-          We design, build, and code competitive FTC robots while growing as engineers, teammates, and problem-solvers.
-        </p>
-
-        <div class="hero-cta">
-          <a href="updates/Blog_main.html" class="main-button">Explore Our Season</a>
-          <a href="https://docs.google.com/forms/d/e/1FAIpQLSdw_YaVGqHUT7joGtq_0CsEboyS_2kat1e8m3TV3xD-jVi-6A/viewform" target="_blank" rel="noopener" class="hero-link-btn hero-link-btn--outline">Join Our Team</a>
+        <div class="hero-name">
+          <p class="hero-number">FTC Team #21592</p>
+          <h1 class="hero-heading">Fast but<br>not Furious</h1>
+          <div class="hero-cta">
+            <a href="updates/Blog_main.html" class="main-button">Explore Our Season</a>
+            <a href="#learn" class="hero-link-btn hero-link-btn--outline">Learn to Program</a>
+          </div>
+          <div class="hero-social">
+            <a href="https://www.youtube.com/@FastButNotFuriousFTC21592" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M4 4.5h16a3.5 3.5 0 0 1 3.5 3.5v8a3.5 3.5 0 0 1-3.5 3.5H4A3.5 3.5 0 0 1 .5 16V8A3.5 3.5 0 0 1 4 4.5Zm5.7 3.9v7.2l6.2-3.6Z"/></svg>YouTube</a>
+            <a href="https://www.instagram.com/fast_but_not_furious_21592/" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.4"/><circle cx="17.4" cy="6.6" r="0.6"/></svg>Instagram</a>
+          </div>
         </div>
 
-        <div class="social-buttons">
-          <a href="https://www.youtube.com/@FastButNotFuriousFTC21592" target="_blank" rel="noopener" class="social-button">
-            <img src="Images/Icons/youtube-icon.png" alt="" style="height: 20px; vertical-align: middle; margin-right: 6px;">
-            YouTube
-          </a>
-          <a href="https://www.instagram.com/fast_but_not_furious_21592/" target="_blank" rel="noopener" class="social-button">
-            <img src="Images/Icons/instagram-icon.png" alt="" style="height: 20px; vertical-align: middle; margin-right: 6px;">
-            Instagram
-          </a>
-        </div>
+        <blockquote class="hero-mission">
+          <p>To inspire the <span class="highlight">next generation of innovators</span> by bringing robotics and hands-on learning to the community.</p>
+          <footer>Our mission</footer>
+        </blockquote>
       </div>
-
-      <div class="hero-stinger">
-        <div class="hero-awards-label">Meet Stinger · our 2026/27 BIOBUZZ robot</div>
-        <div class="robot-card robot-card--wide">
-          <iframe src="robot/stinger-splat.html?embed=full" title="Stinger, our 2026/27 BIOBUZZ robot, as an interactive 3D pixel-art diorama" loading="lazy"></iframe>
-        </div>
-        <p class="robot-caption">Drag to spin it, click then scroll to zoom, double-tap to shatter. Open Controls to switch on pixel art.</p>
-      </div>
+      <div class="hero-tear"></div>
     </div>
-  </section>
 
-  <section id="awards" class="awards-strip">
-    <div class="content-shell">
-      <div class="hero-awards-label">Awards & Recognition</div>
-      <div id="hero-awards" class="hero-awards-list">
-        <div class="hero-award-item">Loading awards...</div>
+    <div class="hero-stinger">
+      <h2 class="section-title">Meet Stinger</h2>
+      <p class="section-subtitle">Our 2026/27 BIOBUZZ robot</p>
+      <div class="robot-card robot-card--wide">
+        <iframe src="robot/stinger-splat.html?embed=full" title="Stinger, our 2026/27 BIOBUZZ robot, as an interactive 3D pixel-art diorama" loading="lazy"></iframe>
       </div>
-    </div>
-  </section>
-
-  <section id="snapshot" class="summary-section alt-section">
-    <div class="summary-shell">
-      <div class="section-heading-wrap">
-        <p class="section-kicker">Season Snapshot</p>
-        <h2 class="section-title">Season at a Glance</h2>
-        <p id="stats-status" class="section-subtitle" role="status">Loading season statistics...</p>
-        <p class="section-subtitle">
-          Alliance scores and results from <a href="https://ftcscout.org/teams/21592">FTC Scout</a>.
-        </p>
-      </div>
-
-      <div id="insights-grid" class="insights-grid insights-grid--8">
-        <div class="insight-card">
-          <span class="insight-label">League Rank</span>
-          <span id="league-rank" class="insight-value">--</span>
-        </div>
-
-        <div class="insight-card">
-          <span class="insight-label">State Rank</span>
-          <span id="state-rank" class="insight-value">--</span>
-        </div>
-
-        <div class="insight-card">
-          <span class="insight-label">Average Score</span>
-          <span id="avg-score-card" class="insight-value">--</span>
-        </div>
-
-        <div class="insight-card">
-          <span class="insight-label">Win Rate</span>
-          <span id="win-rate-card" class="insight-value">--</span>
-        </div>
-
-        <div class="insight-card">
-          <span class="insight-label">Best Score</span>
-          <span class="insight-value-wrap">
-            <span id="best-score" class="insight-value">--</span>
-            <span id="best-score-detail" class="insight-detail"></span>
-          </span>
-        </div>
-
-        <div class="insight-card">
-          <span class="insight-label">Average Auto</span>
-          <span id="avg-auto" class="insight-value">--</span>
-        </div>
-
-        <div class="insight-card">
-          <span class="insight-label">League Record</span>
-          <span id="league-record" class="insight-value">--</span>
-        </div>
-
-        <div class="insight-card">
-          <span class="insight-label">State Record</span>
-          <span id="state-record" class="insight-value">--</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="news" class="content-section">
-    <div class="content-shell news-grid">
-      <div class="news-updates">
-        <div class="section-heading-wrap">
-          <p class="section-kicker">From the Blog</p>
-          <h2 class="section-title">Latest Updates</h2>
-        </div>
-        <div id="updates" class="latest-list"></div>
-      </div>
-
-      <div id="schedule" class="news-events">
-        <div class="section-heading-wrap">
-          <p class="section-kicker">Competition Schedule</p>
-          <h2 class="section-title">Upcoming Events</h2>
-          <p id="schedule-status" class="section-subtitle" role="status">Loading our schedule from FTC Scout...</p>
-        </div>
-        <div id="upcoming-events" class="feature-grid"></div>
-      </div>
+      <p class="robot-caption">Drag to spin it, click then scroll to zoom, double-tap to shatter. Open Controls to switch on pixel art.</p>
     </div>
   </section>
 
@@ -174,27 +87,98 @@
     </div>
   </section>
 
+  <section id="awards" class="awards-strip">
+    <div class="content-shell">
+      <h2 class="hero-awards-label">Awards</h2>
+      <div id="hero-awards" class="hero-awards-list">
+        <div class="hero-award-item">Loading awards...</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="snapshot" class="summary-section alt-section">
+    <div class="summary-shell">
+      <div class="section-heading-wrap">
+        <p class="section-kicker">Season Snapshot</p>
+        <h2 class="section-title">Season at a Glance</h2>
+        <p id="stats-status" class="section-subtitle" role="status">Loading season statistics...</p>
+        <p class="section-subtitle">
+          Alliance scores and results from <a href="https://ftcscout.org/teams/21592">FTC Scout</a>.
+        </p>
+      </div>
+
+      <div id="insights-grid" class="insights-grid insights-grid--8">
+        <div class="insight-card">
+          <span class="insight-label">League Rank</span>
+          <span class="insight-value-wrap">
+            <span id="league-rank" class="insight-value">--</span>
+            <span id="league-rank-detail" class="insight-detail"></span>
+          </span>
+        </div>
+
+        <div class="insight-card state-only">
+          <span class="insight-label">State Rank</span>
+          <span id="state-rank" class="insight-value">--</span>
+        </div>
+
+        <div class="insight-card">
+          <span class="insight-label">Average Score</span>
+          <span id="avg-score-card" class="insight-value">--</span>
+        </div>
+
+        <div class="insight-card">
+          <span class="insight-label">Win Rate</span>
+          <span id="win-rate-card" class="insight-value">--</span>
+        </div>
+
+        <div class="insight-card">
+          <span class="insight-label">Best Score</span>
+          <span class="insight-value-wrap">
+            <span id="best-score" class="insight-value">--</span>
+            <span id="best-score-detail" class="insight-detail"></span>
+          </span>
+        </div>
+
+        <div class="insight-card">
+          <span class="insight-label">Average Auto</span>
+          <span id="avg-auto" class="insight-value">--</span>
+        </div>
+
+        <div class="insight-card">
+          <span class="insight-label">League Record</span>
+          <span id="league-record" class="insight-value">--</span>
+        </div>
+
+        <div class="insight-card state-only">
+          <span class="insight-label">State Record</span>
+          <span id="state-record" class="insight-value">--</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="compare-section" class="content-section">
     <div class="content-shell">
       <div class="section-heading-wrap">
         <p class="section-kicker">Team Comparison</p>
         <h2 class="section-title">Compare with Another Team</h2>
         <p class="section-subtitle">
-          Add up to 3 FTC teams to compare their <span id="compare-season">current</span> season stats side-by-side with ours.
+          Search any FTC team by name or number to compare their <span id="compare-season">current</span> season stats side-by-side with ours.
         </p>
         <p id="compare-default-note" class="section-subtitle compare-note"></p>
-        <p class="section-subtitle compare-help">Per-match averages from FTC Scout. On the star, each spoke's outer edge is the best of the teams shown.</p>
       </div>
 
-      <div class="compare-search">
-        <input type="number" id="compare-team-input" class="compare-input"
-               placeholder="Enter a team number…" min="1" max="99999" />
+      <form id="compare-form" class="compare-search">
+        <input type="text" id="compare-team-input" class="compare-input"
+               placeholder="Team name or number" aria-label="Team name or number"
+               autocomplete="off" maxlength="60">
         <button id="compare-btn" class="compare-btn">Add Team</button>
-      </div>
+        <ul id="compare-results" class="compare-results" aria-label="Matching teams" hidden></ul>
+      </form>
 
       <div id="compare-slots" class="compare-slots"></div>
 
-      <div id="compare-error" class="compare-error" hidden></div>
+      <div id="compare-error" class="compare-error" role="alert" hidden></div>
       <div id="compare-loading" class="compare-loading" hidden>Fetching stats…</div>
 
       <div id="compare-table" class="compare-table" hidden>
@@ -202,7 +186,57 @@
           <div id="compare-stats-table" class="compare-stats-table"></div>
           <div class="compare-radar-wrap">
             <canvas id="compareRadarChart"></canvas>
+            <p class="compare-help">Per-match averages. On the star, each spoke's outer edge is the best of the teams shown.</p>
           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="news" class="content-section">
+    <div class="content-shell news-grid">
+      <div class="news-updates">
+        <div class="section-heading-wrap">
+          <p class="section-kicker">From the Blog</p>
+          <h2 class="section-title">Latest Updates</h2>
+        </div>
+        <div id="updates" class="latest-list"></div>
+      </div>
+
+      <div id="schedule" class="news-events">
+        <div class="section-heading-wrap">
+          <p class="section-kicker">Competition Schedule</p>
+          <h2 class="section-title">Upcoming Events</h2>
+          <p id="schedule-status" class="section-subtitle" role="status">Loading our schedule from FTC Scout...</p>
+        </div>
+        <div id="upcoming-events" class="feature-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="learn" class="content-section">
+    <div class="content-shell">
+      <div class="learn-top">
+        <h2 class="section-title">Learn to program a robot</h2>
+        <a class="learn-start" href="lab/motor.html" aria-label="Start programming"><span>Start programming</span></a>
+      </div>
+
+      <div id="learn-show" class="learn-show">
+        <div class="learn-side">
+          <div class="learn-tabs">
+            <button type="button" data-part="motor" aria-pressed="true">Motor</button>
+            <button type="button" data-part="servo" aria-pressed="false">Servo</button>
+            <button type="button" data-part="color" aria-pressed="false">Color</button>
+            <button type="button" data-part="distance" aria-pressed="false">Distance</button>
+            <button type="button" id="learn-pause">Pause</button>
+          </div>
+          <div id="learn-code" class="learn-code"></div>
+        </div>
+        <div class="learn-clip">
+          <video id="learn-motor" src="Images/learn/motor.mp4?v=2" poster="Images/learn/motor.jpg?v=2" width="1100" height="824" muted playsinline preload="none" aria-label="A motor on the guide's bench turning one way, then the other"></video>
+          <video id="learn-servo" src="Images/learn/servo.mp4?v=2" poster="Images/learn/servo.jpg?v=2" width="1100" height="824" muted playsinline preload="none" aria-label="A servo arm swinging to one side and back" hidden></video>
+          <video id="learn-color" src="Images/learn/color.mp4?v=2" poster="Images/learn/color.jpg?v=2" width="1100" height="824" muted playsinline preload="none" aria-label="A green block, then a blue one, sliding up to a color sensor that names each color" hidden></video>
+          <video id="learn-distance" src="Images/learn/distance.mp4?v=2" poster="Images/learn/distance.jpg?v=2" width="1100" height="824" muted playsinline preload="none" aria-label="A block sliding up to a distance sensor, which starts a motor" hidden></video>
         </div>
       </div>
     </div>
@@ -242,6 +276,7 @@
       <div class="footer-links">
         <a href="updates/Blog_main.html">Updates</a>
         <a href="https://www.youtube.com/@FastButNotFuriousFTC21592" target="_blank">YouTube</a>
+        <a href="https://www.instagram.com/fast_but_not_furious_21592/" target="_blank" rel="noopener">Instagram</a>
       </div>
     </div>
   </footer>

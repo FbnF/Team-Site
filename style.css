@@ -90,22 +90,58 @@ canvas {
     min-width: 0;
 }
 
-/* centred intro above the Stinger card */
+/* the name on the left, the mission as a big quote on the right, Stinger underneath */
 .hero-content .hero-intro {
     flex: 1 1 100%;
-    max-width: 860px;
-    margin: 0 auto;
-    text-align: center;
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 3.5rem;
+    align-items: center;
 }
 
-.hero-intro .hero-subtext {
-    margin-left: auto;
-    margin-right: auto;
+.hero-number {
+    display: block;
+    margin-top: 0.9rem;
+    font-size: 1.6rem;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
 }
 
-.hero-intro .hero-cta,
-.hero-intro .social-buttons {
-    justify-content: center;
+.hero-mission {
+    position: relative;
+    margin: 0;
+    padding-top: 3.4rem;
+}
+
+.hero-mission::before {
+    content: "\201C";
+    position: absolute;
+    top: 0;
+    left: -0.04em;
+    font: 700 9rem/0.8 Georgia, "Times New Roman", serif;
+    color: #00857d;
+}
+
+.hero-mission p {
+    font-size: 1.65rem;
+    font-weight: 600;
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+    color: #1f2937;
+}
+
+.hero-mission .highlight {
+    white-space: normal;
+    padding: 0.05rem 0.2rem;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+.hero-mission footer {
+    margin-top: 0.9rem;
+    font-weight: 700;
+    color: #00857d;
 }
 
 .hero-stinger {
@@ -125,24 +161,18 @@ canvas {
 }
 
 .hero-heading {
-    font-size: 3rem;
-    margin-bottom: 1.25rem;
-    line-height: 1.15;
+    font-size: clamp(3.4rem, 6.3vw, 5rem);
+    margin-bottom: 1.75rem;
+    line-height: 1;
     font-weight: 800;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.035em;
 }
 
 .highlight {
     background: linear-gradient(to right, #b7edef, #e8f7f9);
     padding: 0.1rem 0.3rem;
     border-radius: 4px;
-}
-
-.hero-subtext {
-    font-size: 1.08rem;
-    color: #444;
-    margin-bottom: 1.5rem;
-    max-width: 650px;
+    white-space: nowrap;
 }
 
 /* --- HERO AWARDS --- */
@@ -233,31 +263,6 @@ canvas {
 }
 
 /* --- BUTTONS --- */
-.social-buttons {
-    margin-top: 1.25rem;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-.social-button {
-    display: inline-flex;
-    align-items: center;
-    text-decoration: none;
-    color: #333;
-    padding: 0.5rem 1rem;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    background: white;
-    transition: all 0.2s;
-}
-
-.social-button:hover {
-    background: #f0f0f0;
-    border-color: #bbb;
-}
-
 .hero-cta {
     display: flex;
     flex-wrap: wrap;
@@ -647,6 +652,7 @@ canvas {
 
 /* --- COMPARISON SECTION --- */
 .compare-search {
+    position: relative;
     display: flex;
     gap: 0.75rem;
     align-items: center;
@@ -655,7 +661,8 @@ canvas {
 }
 
 .compare-input {
-    flex: 1 1 220px;
+    flex: 1 1 150px;
+    min-width: 0;
     max-width: 320px;
     padding: 0.65rem 1rem;
     font-size: 1rem;
@@ -670,15 +677,59 @@ canvas {
     border-color: #111827;
 }
 
-.compare-input::-webkit-outer-spin-button,
-.compare-input::-webkit-inner-spin-button {
-    -webkit-appearance: none;
+/* matching teams, right under the search box */
+.compare-results {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 4px);
+    left: 0;
+    width: min(30rem, 100%);
     margin: 0;
+    padding: 0;
+    list-style: none;
+    background: #ffffff;
+    border: 1.5px solid #6b7280;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
 }
 
-.compare-input[type=number] {
-    -moz-appearance: textfield;
-    appearance: textfield;
+.compare-results[hidden] {
+    display: none;
+}
+
+.compare-results li + li {
+    border-top: 1px solid #e5e7eb;
+}
+
+.compare-results button {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+    width: 100%;
+    min-height: 44px;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    border: 0;
+    background: none;
+    color: #111827;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.compare-results button:hover,
+.compare-results button:focus-visible {
+    background: #e3f3f4;
+}
+
+.compare-results span,
+.compare-results-more {
+    font-size: 0.9rem;
+    color: #4b5563;
+}
+
+.compare-results-more {
+    padding: 0.6rem 1rem;
 }
 
 .compare-btn {
@@ -888,7 +939,7 @@ canvas {
     font-weight: 700;
     border: 2px solid;
     transition: opacity 0.15s;
-    max-width: 240px;
+    max-width: 100%;
 }
 
 .compare-slot--us {
@@ -901,11 +952,22 @@ canvas {
     background: transparent;
 }
 
-.compare-slot--filled .slot-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 160px;
+.compare-badge {
+    display: inline-block;
+    max-width: 100%;
+    padding: 0.3rem 0.55rem;
+    border-radius: 4px;
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    overflow-wrap: break-word;
+}
+
+.compare-hcell.compare-val-col {
+    padding-inline: 0.35rem;
 }
 
 .compare-slot--empty {
@@ -1007,10 +1069,6 @@ canvas {
         padding-bottom: 2.25rem;
     }
 
-    .hero-heading {
-        font-size: 1.9rem;
-    }
-
     .section-title {
         font-size: 1.55rem;
     }
@@ -1034,15 +1092,6 @@ canvas {
         line-height: 1.35;
         word-break: break-word;
         overflow-wrap: anywhere;
-    }
-
-    .social-buttons {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .social-button {
-        justify-content: center;
     }
 
     .hero-awards-list {
@@ -1165,7 +1214,28 @@ canvas {
     }
 
     .hero-heading {
-        font-size: 2.1rem;
+        font-size: min(3.4rem, 15vw);
+    }
+
+    .hero-content .hero-intro {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2.25rem;
+    }
+
+    .hero-number {
+        font-size: 1.35rem;
+    }
+
+    .hero-mission {
+        padding-top: 2.6rem;
+    }
+
+    .hero-mission::before {
+        font-size: 7rem;
+    }
+
+    .hero-mission p {
+        font-size: 1.3rem;
     }
 
     /* stacked hero: sizes come from content, not the desktop flex-basis */
@@ -1185,14 +1255,6 @@ canvas {
 
     .awards-strip .hero-award-item {
         flex: none;
-    }
-
-    .hero-intro .social-buttons {
-        flex-direction: row;
-    }
-
-    .hero-intro .social-button {
-        width: auto;
     }
 }
 
@@ -1262,4 +1324,177 @@ canvas {
 
 .site-footer a {
     text-decoration: none;
+}
+
+/* --- LEARN TO PROGRAM: a few lines of code, and the clip of it running --- */
+.learn-show {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    margin-top: 1.25rem;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #2b2b2b;
+}
+
+.learn-side {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    container-type: inline-size;
+    color: #a9b7c6;
+}
+
+.learn-tabs {
+    display: flex;
+    padding: 0 0.6rem;
+    border-bottom: 1px solid #3c3f41;
+}
+
+.learn-side button {
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border: 0;
+    background: none;
+    color: #a3abb0;
+    font: inherit;
+    font-size: 0.92rem;
+    cursor: pointer;
+}
+
+.learn-side button:hover {
+    color: #ffffff;
+}
+
+.learn-tabs button[aria-pressed="true"] {
+    color: #ffffff;
+    box-shadow: inset 0 -2px #ffffff;
+}
+
+.learn-code {
+    flex: 1;
+    padding: 1.1rem 0;
+    overflow-x: auto;
+    font: 2.8cqw/1.9 Menlo, Consolas, monospace;     /* the longest line just fits */
+    white-space: pre;
+}
+
+.learn-code div {
+    padding: 0 1.35rem;
+}
+
+.learn-code div > span {
+    display: inline-block;
+}
+
+.learn-code.short {
+    line-height: 2.3;
+}
+
+#learn-pause {
+    margin-left: auto;
+}
+
+.learn-code .now {
+    background: #3d4a3a;
+}
+
+.learn-code .k { color: #cc7832; }
+.learn-code .s { color: #7fa56a; }
+.learn-code .n { color: #7ba7cc; }
+.learn-code .c { color: #969c9f; }
+
+.learn-show :focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: -3px;
+}
+
+.learn-clip {
+    aspect-ratio: 4 / 3;
+    background: #cfc8bd;
+}
+
+.learn-clip video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.learn-clip video:not([hidden]) {
+    display: block;
+}
+
+/* looks like a line of code being typed: the text types in once, then the cursor keeps blinking */
+.learn-start {
+    display: inline-block;
+    box-sizing: border-box;
+    min-width: calc(18.15ch + 3.2rem);              /* stays put while the text types in */
+    margin-top: 1.5rem;
+    padding: 1rem 1.6rem;
+    border-radius: 6px;
+    background: #00857d;
+    color: #ffffff;
+    font: 600 1.15rem/1.5 Menlo, Consolas, monospace;
+    text-decoration: none;
+    transition: background 0.15s;
+}
+
+.learn-start:hover {
+    background: #006f68;
+}
+
+.learn-start span {
+    display: block;
+    width: 17.6ch;
+    overflow: hidden;
+    white-space: nowrap;
+    border-right: 0.55ch solid #ffffff;
+    box-sizing: content-box;
+    animation: learn-blink 1.1s steps(1) infinite;
+}
+
+.learn-start.typing span {
+    animation: learn-type 1.2s steps(17), learn-blink 1.1s steps(1) 1.2s infinite;
+}
+
+@keyframes learn-type {
+    from { width: 0; }
+    to { width: 17ch; }
+}
+
+@keyframes learn-blink {
+    50% { border-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .learn-start span,
+    .learn-start.typing span {
+        animation: none;
+    }
+}
+
+@media (max-width: 900px) {
+    .learn-show {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .learn-clip {
+        order: -1;
+    }
+
+    .learn-code {
+        min-height: 17.6rem;
+        font-size: 0.8rem;
+    }
+
+    .learn-code div {
+        padding: 0 1rem;
+    }
+
+    .learn-side button {
+        padding: 0 0.65rem;
+    }
+
+    .learn-code .c {
+        display: none;                                    /* no room for the notes */
+    }
 }
