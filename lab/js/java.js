@@ -37,7 +37,7 @@ function lex(src) {
     if (/[“”‘’]/.test(c)) throw new JavaError(`illegal character: '${c}'`, line, "That is a curly quote, which usually comes from copying out of a document. Retype it as a straight quote: \"");
     if (/[A-Za-z_$]/.test(c)) {
       let j = i; while (j < src.length && /[\w$]/.test(src[j])) j++;
-      const v = src.slice(i, j); toks.push({k: KEYWORDS.has(v) ? "kw" : "id", v, line}); i = j; continue;
+      const v = src.slice(i, j); toks.push({k: KEYWORDS.has(v) ? "kw" : "id", v, line, at: i, end: j}); i = j; continue;
     }
     if (/\d/.test(c) || (c === "." && /\d/.test(src[i + 1] || ""))) {
       const m = /^(0[xX][\da-fA-F_]+|(?:\d[\d_]*)?(?:\.\d[\d_]*|\.(?![A-Za-z_]))?(?:[eE][+-]?\d+)?)([fFdDlL]?)/.exec(src.slice(i));
@@ -46,7 +46,7 @@ function lex(src) {
       if (suf === "f") t = "float"; else if (suf === "d") t = "double"; else if (suf === "l") t = "long";
       const v = Number(raw);
       if (t === "int" && v > 2147483648) throw new JavaError("integer number too large: " + raw, line, "An int only goes up to 2147483647.");
-      toks.push({k: "num", t, v, line}); i += m[0].length; continue;
+      toks.push({k: "num", t, v, line, at: i, end: i + m[0].length}); i += m[0].length; continue;
     }
     if (c === '"' || c === "'") {
       let j = i + 1, s = "";
@@ -55,11 +55,11 @@ function lex(src) {
         if (src[j] === "\\") { const e = src[j + 1]; if (!(e in ESC)) throw new JavaError("illegal escape character", line); s += ESC[e]; j += 2; } else s += src[j++];
       }
       if (c === "'" && s.length !== 1) throw new JavaError("unclosed character literal", line, 'Single quotes hold one character. For text use double quotes: "..."');
-      toks.push({k: c === '"' ? "str" : "chr", v: s, line}); i = j + 1; continue;
+      toks.push({k: c === '"' ? "str" : "chr", v: s, line, at: i, end: j + 1}); i = j + 1; continue;
     }
     const op = OPS.find(o => src.startsWith(o, i));
     if (!op) throw new JavaError(`illegal character: '${c}'`, line);
-    toks.push({k: "op", v: op, line}); i += op.length;
+    toks.push({k: "op", v: op, line, at: i, end: i + op.length}); i += op.length;
   }
   toks.push({k: "eof", v: "end of file", line});
   return toks;
@@ -145,7 +145,7 @@ class Parser {
     while (!this.is("}")) {
       if (this.tok.k === "eof") throw new JavaError("reached end of file while parsing", this.tok.line, "A closing } is probably missing. Count your { and }.");
       if (this.accept(";")) continue;
-      const m = this.mods(), l = this.tok.line;
+      const m = this.mods(), l = this.tok.line, at = this.tok.at;
       if (this.is("class") || this.is("enum") || this.is("interface")) { c.inner.push(this.cls(m)); continue; }
       if (this.is("{")) { c.init.push(this.block()); continue; }
       if (this.tok.k === "id" && this.tok.v === c.name && this.peek().v === "(") { this.p++; c.ctors.push({line: l, mods: m, name: "<init>", params: this.params(), ret: "void", body: (this.throws(), this.block())}); continue; }
@@ -156,10 +156,10 @@ class Parser {
         throw new JavaError("<identifier> expected", l, "Statements can't sit directly inside a class. Put them inside a method such as runOpMode(), and check for an extra } above.");
       const name = this.ident();
       if (this.is("(")) {
-        const params = this.params(); this.throws();
+        const params = this.params(); this.throws(); const top = [at, this.tok.end];
         const body = this.is("{") ? this.block() : (this.expect(";"), null);
         if (!body && kind !== "interface" && !m.set.has("abstract")) throw new JavaError("missing method body, or declare abstract", l);
-        c.methods.push({line: l, mods: m, name, params, ret: ty, body, endLine: this.t[this.p - 1].line}); continue;
+        c.methods.push({line: l, mods: m, name, params, ret: ty, body, top, end: [this.t[this.p - 1].at, this.t[this.p - 1].end], endLine: this.t[this.p - 1].line}); continue;
       }
       let n = name, first = true;
       do { if (!first) n = this.ident(); first = false; let t2 = ty; while (this.accept("[")) { this.expect("]"); t2 += "[]"; } c.fields.push({line: l, mods: m, name: n, t: t2, init: this.accept("=") ? this.varInit() : null}); } while (this.accept(","));
@@ -190,25 +190,29 @@ class Parser {
     do { const name = this.ident(); let t = ty; while (this.accept("[")) { this.expect("]"); t += "[]"; } vars.push({name, t, init: this.accept("=") ? this.varInit() : null, line}); } while (this.accept(","));
     return {k: "local", vars, line};
   }
-  stmt() {
+  // where a piece of code starts and ends, so a page can highlight it while it runs
+  span(read) { const at = this.tok.at, n = read(); n.from = at; n.to = this.t[this.p - 1].end; return n; }
+  test() { return this.span(() => this.expr()); }
+  stmt() { return this.span(() => this.stmt0()); }
+  stmt0() {
     const t = this.tok, line = t.line;
     if (this.is("{")) return this.block();
     if (this.accept(";")) return {k: "empty", line};
     if (t.k === "kw") {
       switch (t.v) {
-        case "if": { this.p++; this.expect("("); const c = this.expr(); this.expect(")"); const semi = this.is(";"); const a = this.stmt(); return {k: "if", c, a, b: this.accept("else") ? this.stmt() : null, semi, line}; }
-        case "while": { this.p++; this.expect("("); const c = this.expr(); this.expect(")"); const semi = this.is(";") && this.peek().v === "{"; return {k: "while", c, b: this.stmt(), semi, line}; }
-        case "do": { this.p++; const b = this.stmt(); this.expect("while"); this.expect("("); const c = this.expr(); this.expect(")"); this.expect(";"); return {k: "do", c, b, line}; }
+        case "if": { this.p++; this.expect("("); const c = this.test(); this.expect(")"); const semi = this.is(";"); const a = this.stmt(); return {k: "if", c, a, b: this.accept("else") ? this.stmt() : null, semi, line}; }
+        case "while": { this.p++; this.expect("("); const c = this.test(); this.expect(")"); const semi = this.is(";") && this.peek().v === "{"; return {k: "while", c, b: this.stmt(), semi, line}; }
+        case "do": { this.p++; const b = this.stmt(); this.expect("while"); this.expect("("); const c = this.test(); this.expect(")"); this.expect(";"); return {k: "do", c, b, line}; }
         case "for": {
           this.p++; this.expect("("); let init = [];
           if (this.is("final")) this.p++;
           if (this.isDecl()) {
             const s = this.p, ty = this.type(), n = this.ident();
             if (this.accept(":")) { const e = this.expr(); this.expect(")"); return {k: "foreach", t: ty, name: n, e, b: this.stmt(), line}; }
-            this.p = s; init = [this.localDecl()];
-          } else if (!this.is(";")) do init.push({k: "expr", e: this.expr(), line}); while (this.accept(","));
-          this.expect(";"); const c = this.is(";") ? null : this.expr(); this.expect(";");
-          const upd = []; if (!this.is(")")) do upd.push({k: "expr", e: this.expr(), line}); while (this.accept(","));
+            this.p = s; init = [this.span(() => this.localDecl())];
+          } else if (!this.is(";")) do init.push(this.span(() => ({k: "expr", e: this.expr(), line}))); while (this.accept(","));
+          this.expect(";"); const c = this.is(";") ? null : this.test(); this.expect(";");
+          const upd = []; if (!this.is(")")) do upd.push(this.span(() => ({k: "expr", e: this.expr(), line}))); while (this.accept(","));
           this.expect(")"); return {k: "for", init, c, upd, b: this.stmt(), line};
         }
         case "switch": {
@@ -334,14 +338,21 @@ export function fmtDouble(v) {
   if (a >= 1e-3 && a < 1e7) { const s = String(v); return /[.e]/.test(s) ? s : s + ".0"; }
   let [m, e] = v.toExponential().split("e"); if (!m.includes(".")) m += ".0"; return m + "E" + Number(e);
 }
+// like Java, a float prints with just enough digits to tell it apart from the floats next to it
+const shortFloat = v => { for (let n = 1; n < 9; n++) { const s = Number(v.toPrecision(n)); if (Math.fround(s) === v) return s; } return Number(v.toPrecision(9)); };
 export function str(v, t) {
   if (v === null || v === undefined) return "null";
   if (v instanceof JBox) return str(v.v, v.t);
-  if (typeof v === "number") return t === "double" ? fmtDouble(v) : t === "float" ? fmtDouble(Number(v.toPrecision(8))) : String(v);
+  if (typeof v === "number") return t === "double" ? fmtDouble(v) : t === "float" ? fmtDouble(shortFloat(Math.fround(v))) : String(v);
   if (v instanceof JObj) return v.cls.name + "@" + (v.cls.name.length * 7919).toString(16);
   if (Array.isArray(v)) return "[array of " + v.length + "]";
   return String(v);
 }
+/** for the playback: an array shows what's in it, the way you'd write it: {3, 1, 4} */
+// and an object of a class they wrote shows its own variables: Pile{balls=3, color=red}
+const own = v => v instanceof JObj && !v.host && v.cls.fields ? [...v.cls.fields].filter(([, f]) => !f.st && (PRIMS.has(f.t) || f.t === "String")) : [];
+const listed = (v, t) => Array.isArray(v) && t?.endsWith("[]") ? "{" + v.map(x => listed(x, t.slice(0, -2))).join(", ") + "}"
+  : own(v).length ? `${v.cls.name}{${own(v).map(([n, f]) => `${n}=${str(v.f[n], f.t)}`).join(", ")}}` : str(v, t);
 export function jformat(fmt, args) {
   let n = 0;
   return String(fmt).replace(/%([-+0, ]*)(\d*)(?:\.(\d+))?([a-zA-Z%])/g, (all, fl, w, pr, c) => {
@@ -470,6 +481,7 @@ class Compiler {
       if (!m.body || !m.cls) continue;
       this.m = {scopes: [new Map()], n: 0, st: m.st, ret: m.ret, loop: 0, sw: 0, name: m.name};
       m.slots = m.params.map(p => this.guard(() => this.declLocal(p.name, p.t, m.line), 0));
+      m.vars = this.tracing && m.top ? this.inside() : null;
       m.run = this.stmts(m.body.b);
       if (m.ret !== "void" && this.completes(m.body)) this.guard(() => this.err("missing return statement", m.endLine, `${m.name}() promises to return ${/^[aeiou]/.test(m.ret) ? "an" : "a"} ${m.ret}, but it can reach the end without a return.`));
       m.n = this.m.n;
@@ -547,7 +559,31 @@ class Compiler {
   at(line, s) {                                              // remember the current line for runtime errors
     return s.g ? {g: true, f: function* (r) { r.rt.line = line; return yield* s.f(r); }} : {g: false, f: r => { r.rt.line = line; return s.f(r); }};
   }
-  st(s) { return s.k === "block" ? this.stmts(s.b) : this.at(s.line, this.st0(s)); }
+  st(s) {
+    if (s.k === "block") return this.stmts(s.b);
+    const was = this.now; this.now = s;                      // the statement being compiled, so a call knows where it is
+    const x = this.at(s.line, this.st0(s)); this.now = was;
+    return this.tracing && ["local", "expr", "break", "return"].includes(s.k) ? this.watch(x, s.k, s) : x;
+  }
+  /** Writes down each time this runs, and what's in the variables right after, in rt.trace. loop: the loop it's the check for. */
+  watch(x, kind, n, loop) {
+    if (!this.tracing) return x;
+    const vars = this.inside(), {from, to} = n, back = this.m.ret;
+    const note = (r, v) => { const T = r.rt.trace; if (T && T.length < MOST_TRACE) T.push({kind, from, to, ok: v, loop: loop && [loop.from, loop.to], vars: vars(r), ...(kind === "return" && v?.ret !== undefined ? {value: str(v.ret, back)} : {})}); return v; };
+    if (this.paced) return {...x, g: true, f: function* (r) {   // stop on each line for a moment before it runs
+      yield* r.rt.hold({kind, from, to, vars: vars(r)});
+      const v = x.g ? yield* x.f(r) : x.f(r);
+      if (n.calls && kind !== "return") yield* r.rt.hold({kind: "back", from, to, vars: vars(r)});
+      return v;
+    }};
+    return x.g ? {...x, f: function* (r) { return note(r, yield* x.f(r)); }} : {...x, f: r => note(r, x.f(r))};
+  }
+  /** At runtime, gives [{name, kind, value}] for the class's own variables and then the ones in this method. */
+  inside() {
+    const names = this.m.scopes.flatMap(s => [...s]), fields = [...this.ci.fields].filter(([, f]) => !f.st && (PRIMS.has(f.t) || f.t === "String"));
+    return r => [...fields.filter(([name]) => r.t?.f && name in r.t.f).map(([name, f]) => ({name, kind: f.t, value: str(r.t.f[name], f.t)})),
+      ...names.filter(([, {slot}]) => r.l[slot] !== undefined).map(([name, {slot, t}]) => ({name, kind: t, value: listed(r.l[slot], t)}))];
+  }
   st0(s) {
     const self = this;
     switch (s.k) {
@@ -563,19 +599,19 @@ class Compiler {
       case "expr": { const e = this.ex(s.e); return e.g ? {g: true, f: function* (r) { yield* e.f(r); }} : {g: false, f: r => { e.f(r); }}; }
       case "if": {
         if (s.semi) this.warnings.push({line: s.line, msg: "There is a ; right after this if(...), so the if controls nothing."});
-        const c = this.bool(this.ex(s.c), s.line), a = this.scoped(() => this.st(s.a)), b = s.b && this.scoped(() => this.st(s.b));
+        const c = this.watch(this.bool(this.ex(s.c), s.line), "if", s.c), a = this.scoped(() => this.st(s.a)), b = s.b && this.scoped(() => this.st(s.b));
         return {g: true, f: function* (r) { if (c.g ? yield* c.f(r) : c.f(r)) return a.g ? yield* a.f(r) : a.f(r); if (b) return b.g ? yield* b.f(r) : b.f(r); }};
       }
       case "while": case "do": {
         if (s.semi) this.warnings.push({line: s.line, msg: "There is a ; right after this while(...), so it loops on nothing."});
-        const c = this.bool(this.ex(s.c), s.line); this.m.loop++; const b = this.scoped(() => this.st(s.b)); this.m.loop--; const first = s.k === "do";
+        const c = this.watch(this.bool(this.ex(s.c), s.line), "check", s.c, s); this.m.loop++; const b = this.scoped(() => this.st(s.b)); this.m.loop--; const first = s.k === "do";
         return {g: true, f: function* (r) {
           let skip = first;
           while (skip || (c.g ? yield* c.f(r) : c.f(r))) { skip = false; const x = b.g ? yield* b.f(r) : b.f(r); if (x === BRK) break; if (x !== undefined && x !== CNT) return x; r.rt.debt += 0.01; if (r.rt.debt >= STEP_MS) yield* r.rt.pay(); r.rt.line = s.line; }
         }};
       }
       case "for": return this.scoped(() => {
-        const ini = s.init.map(i => this.st(i)), c = s.c && this.bool(this.ex(s.c), s.line), up = s.upd.map(i => this.st(i)); this.m.loop++; const b = this.scoped(() => this.st(s.b)); this.m.loop--;
+        const ini = s.init.map(i => this.st(i)), c = s.c && this.watch(this.bool(this.ex(s.c), s.line), "check", s.c, s), up = s.upd.map(i => this.st(i)); this.m.loop++; const b = this.scoped(() => this.st(s.b)); this.m.loop--;
         return {g: true, f: function* (r) {
           for (const i of ini) i.g ? yield* i.f(r) : i.f(r);
           while (!c || (c.g ? yield* c.f(r) : c.f(r))) { const x = b.g ? yield* b.f(r) : b.f(r); if (x === BRK) break; if (x !== undefined && x !== CNT) return x; for (const u of up) u.g ? yield* u.f(r) : u.f(r); r.rt.debt += 0.01; if (r.rt.debt >= STEP_MS) yield* r.rt.pay(); }
@@ -838,9 +874,11 @@ class Compiler {
   }
   userCall(m, obj, as, line, exact) {
     const al = this.coerce(m.params.map(p => p.t), as, line), key = m.key;
+    const here = this.tracing && ["local", "expr", "return"].includes(this.now?.k) && this.now, vars = here && this.inside(); if (here) here.calls = true;
     return gen(m.ret, function* (r) {
       const o = obj.g ? yield* obj.f(r) : obj.f(r), av = al.g ? yield* al.f(r) : al.f(r); let t = m;
       if (!m.st && !exact && o) for (let c = o.cls; c; c = c.sup) if (c.methods.has(key)) { t = c.methods.get(key); break; }
+      if (here && r.rt.trace?.length < MOST_TRACE) r.rt.trace.push({kind: "call", from: here.from, to: here.to, name: m.name, args: av.map((a, i) => str(a, m.params[i].t)), vars: vars(r)});
       const ln = r.rt.line, v = yield* r.rt.invoke(t, o, av); r.rt.line = ln; return v;
     });
   }
@@ -883,8 +921,15 @@ export class Runtime {
     if (!m.run) { if (m.name && m.name !== "<init>") throw new RunError("AbstractMethodError", m.name); return; }
     if (++this.depth > 400) throw new RunError("StackOverflowError", `${m.name}() kept calling itself`, "A method that calls itself needs a way to stop.");
     const l = new Array(m.n); m.slots.forEach((s, i) => { l[s] = args[i]; });
-    const x = yield* m.run.f({rt: this, t: self, l, ctx: null}); this.depth--; return x?.ret;
+    const r = {rt: this, t: self, l, ctx: null}, mark = m.vars && ((kind, [from, to]) => ({kind, from, to, name: m.name, given: m.params.map((p, i) => ({name: p.name, value: str(args[i], p.t)})), vars: m.vars(r)}));
+    if (mark) yield* this.write(mark("enter", m.top));
+    const x = yield* m.run.f(r); this.depth--;
+    if (mark && !x) yield* this.write(mark("leave", m.end));
+    return x?.ret;
   }
+  *write(e) { if (this.trace?.length < MOST_TRACE) this.trace.push(e); yield* this.hold(e); }
+  /** Waits on this line for as long as onLine says to. The motors keep going. */
+  *hold(e) { const until = this.host.sim.t + (this.onLine?.(e) || 0); while (this.host.sim.t < until && !this.host.stopping) yield; }
   *make(ci, outer, args, ctor) {
     const o = new JObj(ci, outer); for (let s = ci; s; s = s.sup) if (s.libSup) o.host = this.host;
     yield* this.initObj(ci, o, ci, ctor, args); return o;
@@ -912,10 +957,11 @@ export class Runtime {
   }
 }
 
-/** Compile source. Returns {ok, errors:[{line,message,hint}], warnings:[{line,msg}], prog} */
-export function compile(src, lib) {
+const MOST_TRACE = 4000;
+/** Compile source. trace: write down every line as it runs, in rt.trace. Returns {ok, errors:[{line,message,hint}], warnings:[{line,msg}], prog} */
+export function compile(src, lib, {trace = false, paced = false} = {}) {
   let unit; try { unit = new Parser(src).unit(); } catch (e) { if (e instanceof JavaError) return {ok: false, errors: [e], warnings: []}; throw e; }
-  const c = new Compiler(unit, lib); c.compile();
+  const c = new Compiler(unit, lib); c.tracing = trace || paced; c.paced = paced; c.compile();
   const errors = c.errors.sort((a, b) => a.line - b.line); let entry = null, kind = null, name = "";
   if (!errors.length) {
     const ops = [...c.classes.values()].filter(ci => !ci.decl.mods.set.has("abstract") && c.libSupers(ci).some(l => l === "LinearOpMode" || l === "OpMode"));
@@ -927,5 +973,5 @@ export function compile(src, lib) {
       else { if (entry.decl.mods.ann.some(a => a.name === "Disabled")) errors.push(new JavaError("This OpMode is @Disabled", an.line, "Remove @Disabled to run it.")); name = an.args.name?.v || entry.name; kind = {kind, mode: an.name}; }
     }
   }
-  return {ok: !errors.length, errors, warnings: c.warnings.sort((a, b) => a.line - b.line), name, mode: kind?.mode, prog: errors.length ? null : {classes: c.classes, entry, kind: kind.kind}};
+  return {ok: !errors.length, trace, errors, warnings: c.warnings.sort((a, b) => a.line - b.line), name, mode: kind?.mode, prog: errors.length ? null : {classes: c.classes, entry, kind: kind.kind}};
 }

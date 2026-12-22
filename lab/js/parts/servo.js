@@ -40,18 +40,18 @@ const spun = (now, seen, also = true) => {
 const steps = [
   // ---- wire ----
   plugBattery,
-  take("servo", "Get a servo", "Click the dual mode servo in the parts bin, or drag it onto the mat.", [-104, 34]),
+  take("servo", "Get a servo", "Drag the servo onto the mat. A motor keeps spinning, but a servo turns to one spot and stays there.", [-104, 34]),
   {
-    phase: 0, title: "Plug in the servo", text: "Drag its plug into servo port 0, at the bottom of the hub.",
+    phase: 0, title: "Plug in the servo", text: "Drag its plug into servo port 0. The servo ports are along the bottom of the hub.",
     part: "plug", id: 0, done: now => now.port === 0,
     oops: now => now.port > 0 && `That's servo port ${now.port}. Move it left to port 0.`
   },
   // ---- code ----
-  {phase: 1, title: "Tell the code there's a servo", text: "Give your servo a name. Type this on the empty line:", lines: [L.declare], after: /^publicclassServos/},
-  {phase: 1, title: "Find it on the robot", text: "So far it's only a name. This line connects it to the real servo on port 0.", lines: [L.get], after: /^publicvoidrunOpMode/},
+  {phase: 1, title: "Tell the code there's a servo", text: "Your code doesn't know about the servo yet, so make a variable for it. Type this on the empty line:", lines: [L.declare], after: /^publicclassServos/},
+  {phase: 1, title: "Find it on the robot", text: "So far it's only a name. This line connects it to the real servo in port 0.", lines: [L.get], after: /^publicvoidrunOpMode/},
   {phase: 1, title: "Give it a starting spot", text: "A motor gets a power. A servo gets a position to turn to, and this one runs as soon as you press INIT.", lines: [L.start], after: L.get},
   {phase: 1, title: "Wait for the driver", text: "Everything after this line waits for play.", lines: [L.wait], after: L.start},
-  {phase: 1, title: "Keep it running", text: "The program ends when it runs out of lines. A loop keeps it going.", lines: [L.loop], after: L.wait},
+  {phase: 1, title: "Keep it running", text: "When a program runs out of lines, it ends. A <code>while</code> loop keeps it going until someone presses stop.", lines: [L.loop], after: L.wait},
   {phase: 1, title: "Move the servo", text: "Once it's running, send it to the other end.", lines: [L.move], after: L.loop},
   // ---- run ----
   {
@@ -97,7 +97,7 @@ const steps = [
     end: "One button, two positions. That's how you'd open and close a claw."
   },
   // ---- spin: continuous mode ----
-  {...take("programmer", "Get the programmer", "Press stop. goBILDA's dual mode servo can also spin all the way around, like a motor. You switch it with a servo programmer. Take one out of the parts bin.", [-48, 64]), phase: 4},
+  {...take("programmer", "Get the programmer", "Press stop. goBILDA's dual mode servo can also spin all the way around, like a motor. You switch it with a servo programmer. Drag one onto the mat.", [-48, 64]), phase: 4},
   {
     phase: 4, title: "Plug it into the programmer",
     text: "Move the servo's plug onto the programmer's right pins.",

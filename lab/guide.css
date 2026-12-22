@@ -78,8 +78,13 @@ html { overflow-x: hidden; }
 .bin .colors { display: flex; justify-content: center; gap: .35rem; padding: 0 .3rem .45rem; background: #333537; border-radius: 0 0 6px 6px; }
 .guide .bin .swatch { width: 1.1rem; height: 1.1rem; min-height: 0; padding: 0; border: 0; border-radius: 3px; background: var(--c); cursor: grab; touch-action: none; }
 .guide .bin .swatch:hover:not(:disabled) { background: var(--c); box-shadow: 0 0 0 2px #d5dade; }
-.guide .bin .here { border-color: #2aa79c; box-shadow: 0 0 0 1px #2aa79c; animation: here 1.2s infinite; }
-.guide .bin .swatch.here { box-shadow: 0 0 0 2px #2aa79c; }
+.guide .bin .part.here { border-color: #ffd34d; box-shadow: 0 0 0 2px #ffd34d; background: #45432f; color: #fff; animation: here 1.2s infinite; }
+.guide .bin .part.here::after { content: "Drag this"; align-self: center; margin-top: .35rem; padding: .1rem .6rem; border-radius: 4px; background: #ffd34d; color: #1b1c1e; font-weight: 600; font-size: .78rem; }
+.bin-parts li[hidden] { display: none; }
+.bin-none { margin: 0; color: #a4adb2; font-size: .85rem; line-height: 1.45; }
+.guide .bin .bin-all { width: 100%; margin-top: .7rem; border: 1px solid #55595c; background: none; color: #d5dade; font-size: .8rem; }
+.guide .bin .bin-all:hover { background: #333537; }
+.guide .bin .swatch.here { box-shadow: 0 0 0 2px #ffd34d; }
 @keyframes here { 50% { border-color: transparent; box-shadow: 0 0 0 1px transparent; } }
 .bin-mat li { display: flex; align-items: center; gap: .4rem; padding: .4rem 0; border-bottom: 1px solid #3c3f41; }
 .bin-mat li span { flex: 1; min-width: 0; }
@@ -99,6 +104,9 @@ html { overflow-x: hidden; }
 .guide .bin-config select { flex: none; width: 6.2rem; font-family: inherit; }
 .bin-config input:focus, .bin-config select:focus { outline: none; border-color: #2aa79c; }
 .bin-ghost { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -140%); padding: .3rem .6rem; border-radius: 4px; background: #2b2b2b; color: #fff; font-size: .8rem; white-space: nowrap; }
+.bin-ghost:has(img) { transform: translate(-50%, -50%); padding: 0; background: none !important; text-align: center; text-shadow: 0 0 4px #000, 0 0 2px #000; opacity: .55; }
+.bin-ghost.ok:has(img) { opacity: 1; }
+.bin-ghost img { display: block; width: 8rem; height: 6rem; margin-bottom: -.6rem; }
 .bin-ghost.ok { background: #00857d; }
 #bench canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
 #rpm { white-space: pre-line; text-align: right; position: absolute; right: 1rem; top: .8rem; font: 600 1.15rem Menlo, Consolas, monospace; background: #fff; border-radius: 4px; padding: .2rem .6rem; }

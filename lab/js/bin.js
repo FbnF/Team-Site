@@ -11,11 +11,13 @@ const nameOf = kind => kind.startsWith("block:") ? kind.slice(6)[0].toUpperCase(
 const hex = n => "#" + n.toString(16).padStart(6, "0");
 
 /** el: the <aside>. bench, world: from bench.js and world.js. busy(): true while the code runs. say(text, error): a message. */
-export function createBin(el, {bench, world, busy, say, changed, spotFor = () => undefined}) {
+export function createBin(el, {bench, world, busy, say, changed, spotFor = () => undefined, dropped = () => {}}) {
   el.innerHTML = `
     <button class="bin-toggle" type="button" aria-expanded="true" aria-controls="bin-body"><span>Parts</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="bin-body" id="bin-body">
+      <p class="bin-none" hidden>The parts you need will show up here.</p>
       <ul class="bin-parts"></ul>
+      <button class="bin-all" type="button" hidden>Show all the parts</button>
       <h3>${bench.robot ? "On the robot" : "On the mat"}</h3>
       <ul class="bin-mat"></ul>
       <details class="bin-config">
@@ -31,7 +33,7 @@ export function createBin(el, {bench, world, busy, say, changed, spotFor = () =>
     toggle.setAttribute("aria-expanded", yes);
     try { localStorage.setItem("fbnf-bin", yes ? "open" : "shut"); } catch { /* fine */ }
   };
-  let was = null;
+  let was = null, lit = "";
   try { was = localStorage.getItem("fbnf-bin"); } catch { /* fine */ }
   open(was ? was === "open" : innerWidth > 900);
   toggle.onclick = () => open(el.classList.contains("shut"));
@@ -44,6 +46,7 @@ export function createBin(el, {bench, world, busy, say, changed, spotFor = () =>
   };
   for (const p of BIN.filter(p => !!p.robot === !!bench.robot)) {
     const li = document.createElement("li");
+    li.dataset.part = p.kind;
     if (p.colors) {
       li.className = "blocks";
       const b = Object.assign(document.createElement("button"), {type: "button", className: "part"});
@@ -70,6 +73,19 @@ export function createBin(el, {bench, world, busy, say, changed, spotFor = () =>
     $(".bin-parts").append(li);
   }
 
+  // only the parts the guide has gotten to, in the order it uses them. The rest are one click away.
+  let only = null, all = false;
+  const fits = (li, kinds) => kinds.findIndex(k => k === li.dataset.part || k.split(":")[0] === "block" && li.dataset.part === "block");
+  function shelf() {
+    const ul = $(".bin-parts"), rows = [...ul.children], some = only && !all;
+    let hidden = 0;
+    rows.forEach(li => { li.hidden = !!some && fits(li, only) < 0; hidden += li.hidden; });
+    if (some) ul.prepend(...rows.filter(li => !li.hidden).sort((a, b) => fits(a, only) - fits(b, only)));
+    $(".bin-all").hidden = !hidden;
+    $(".bin-none").hidden = hidden < rows.length;
+  }
+  $(".bin-all").onclick = () => { all = true; shelf(); };
+
   // click to put it in the first free place, or drag it onto the mat
   function grabbable(b, kind) {
     b.addEventListener("pointerdown", e => {
@@ -80,22 +96,27 @@ export function createBin(el, {bench, world, busy, say, changed, spotFor = () =>
       const move = m => {
         if (!ghost && Math.hypot(m.clientX - start[0], m.clientY - start[1]) < 6) return;
         if (!ghost) {
-          ghost = Object.assign(document.createElement("div"), {className: "bin-ghost", textContent: nameOf(kind)});
+          ghost = Object.assign(document.createElement("div"), {className: "bin-ghost"});
+          const img = b.querySelector("img");
+          if (img) ghost.append(img.cloneNode());
+          ghost.append(nameOf(kind));
+          bench.aimFor(kind);
           document.body.append(ghost);
         }
         ghost.style.left = m.clientX + "px";
         ghost.style.top = m.clientY + "px";
-        ghost.classList.toggle("ok", !!bench.ground(m.clientX, m.clientY));
+        ghost.classList.toggle("ok", !!bench.ground(m.clientX, m.clientY, kind));
       };
       const up = u => {
         b.removeEventListener("pointermove", move);
         b.removeEventListener("pointerup", up);
         b.removeEventListener("pointercancel", up);
-        if (u.type === "pointercancel") return ghost?.remove();
+        if (u.type === "pointercancel") { ghost?.remove(); return dropped(); }
         if (!ghost) return add(kind);
         ghost.remove();
-        const at = bench.ground(u.clientX, u.clientY);
+        const at = bench.ground(u.clientX, u.clientY, kind);
         if (at) add(kind, at);
+        dropped();
       };
       b.addEventListener("pointermove", move);
       b.addEventListener("pointerup", up);
@@ -181,6 +202,8 @@ export function createBin(el, {bench, world, busy, say, changed, spotFor = () =>
 
   return {
     refresh() { list(); ports(); },
+    /** show just these kinds, or null for all of them */
+    only(kinds) { if (JSON.stringify(kinds) !== JSON.stringify(only)) { only = kinds; shelf(); } },
     /** light up these kinds in the bin, or nothing */
     point(kinds) {
       kinds = kinds ? [kinds].flat() : [];
@@ -188,7 +211,9 @@ export function createBin(el, {bench, world, busy, say, changed, spotFor = () =>
         const d = b.dataset.kind;                            // "block" lights up the wood block itself, not each color
         b.classList.toggle("here", kinds.some(k => d === k || (!k.includes(":") && b.classList.contains("part") && d.startsWith(k + ":"))));
       });
-      if (kinds.length) open(true);
+      const key = kinds.join();
+      if (key && key !== lit) { open(true); const li = el.querySelector(".here")?.closest("li"), box = $(".bin-body"); if (li) box.scrollTop += li.getBoundingClientRect().top - box.getBoundingClientRect().top - 12; }
+      lit = key;
     }
   };
 }

@@ -31,6 +31,8 @@ export function using(line, standard, name) {
  */
 export function follow(line, typed) {
   const out = track(line, typed);
+  const quoted = typed.match(/"[^"]*"/g) || [];
+  for (const p of out.parts) p.code = quoted.find(q => squash(q) === p.code) || p.code;       // the spaces inside a "string" are real
   // spaces don't matter, except when they join two words or split one
   for (const p of out.parts) {
     const word = (p.typed.match(/\w+/g) || []).find(w => !new RegExp(`\\b${w}\\b`).test(typed));
@@ -81,7 +83,7 @@ export const rowOf = (lines, what, from = -1) => lines.findIndex((l, i) => i > f
 export {squash, indentOf};
 
 // ---- the list of names ----
-const WORDS = ["if", "else", "while", "for", "double", "int", "boolean", "String", "true", "false", "return", "new"];
+const WORDS = ["if", "else", "while", "for", "double", "int", "float", "boolean", "String", "true", "false", "return", "new", "void"];
 const parents = t => [...(LIB[t]?.ext || []).flatMap(parents), t];
 const sigOf = s => (Array.isArray(s) ? s[0] : s).replace(/^\*/, "");
 const method = (name, sig) => {

@@ -37,5 +37,5 @@ export const otherwise = line(["else {", "Runs the code between { and } when the
 
 // take a part out of the bin. fresh: new since the bin, so older saved visits skip it.
 export const take = (kind, title, text, at) => ({phase: 0, title, text, take: kind, at, fresh: true});
-export const plugBattery = {phase: 0, title: "Plug in the battery", text: "Drag the yellow plug into the Control Hub.", part: "battery", id: 0, done: now => now.battery};
+export const plugBattery = {phase: 0, title: "Plug in the battery", text: "Drag the yellow plug into the Control Hub. The hub is the robot's computer, and the battery gives power to everything.", part: "battery", id: 0, done: now => now.battery};
 export const ports = n => [["", "unplugged"], ...Array.from({length: n}, (_, i) => [i, "port " + i])];

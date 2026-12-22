@@ -9,7 +9,7 @@ export const WHEEL_W = 24;                                   // goBILDA doesn't 
 export const WHEEL_Y = BALL_R;                               // a mounted wheel's middle is level with the ball's
 export const FLY_R = 41;                                     // 82 mm steel flywheel, 3628-0032-0082
 export const FLY_W = 5;                                      // not listed either: a guess
-export const SHAFT_NEAR = 12;                                // how close to a shaft a wheel has to be dropped to go on
+export const SHAFT_NEAR = 18;                                // how close to a shaft a wheel has to be dropped to go on
 
 // how hard each thing is to spin up, in kg m^2. goBILDA lists 1651 g cm^2 for the flywheel. They don't list one for the
 // Hogback, so it's worked out from its 86 g, most of it out at the rubber. The motor's own spinning part is a guess.

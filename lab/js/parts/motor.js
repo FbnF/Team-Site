@@ -27,22 +27,22 @@ const L = {
 const steps = [
   // ---- wire ----
   plugBattery,
-  take("motor", "Get a motor", "Click the Yellow Jacket motor in the parts bin, or drag it onto the mat.", [46, 47]),
+  take("motor", "Get a motor", "Drag the motor onto the mat. It's lit up in the parts list. You'd use one of these to spin a wheel or lift an arm.", [46, 47]),
   {
-    phase: 0, title: "Plug in the motor cable", text: "Drag the white plug into motor port 0.",
+    phase: 0, title: "Plug in the motor cable", text: "Drag the white plug into motor port 0. The motor ports are on the left side of the hub, and each one has a number.",
     part: "plug", id: 0, done: now => now.port === 0,
     oops: now => now.port > 0 && `That's port ${now.port}. Move it up to port 0.`
   },
   {
-    phase: 0, title: "Connect the motor", text: "Red to red, black to black.",
+    phase: 0, title: "Connect the motor", text: "Now connect the two wires to the motor. Red goes to red, and black goes to black.",
     part: "red", id: "red", then: ["black", "black"], done: now => now.polarity === 1,
     oops: now => now.polarity === -1 && "Those are crossed. That does something interesting, but let's match the colors for now."
   },
   // ---- code ----
-  {phase: 1, title: "Tell the code there's a motor", text: "Give your motor a name. Type this on the empty line:", lines: [L.declare], after: /^publicclassMotors/},
-  {phase: 1, title: "Find it on the robot", text: "So far it's only a name. This line connects it to the real motor on port 0.", lines: [L.get], after: /^publicvoidrunOpMode/},
+  {phase: 1, title: "Tell the code there's a motor", text: "Your code doesn't know about the motor yet, so make a variable for it. It's like <code>int balls</code>, but this kind is called <code>DcMotor</code>. Type this on the empty line:", lines: [L.declare], after: /^publicclassMotors/},
+  {phase: 1, title: "Find it on the robot", text: "So far it's only a name. This line connects it to the real motor in port 0.", lines: [L.get], after: /^publicvoidrunOpMode/},
   {phase: 1, title: "Wait for the driver", text: "Nothing should move until someone presses play.", lines: [L.wait], after: L.get},
-  {phase: 1, title: "Keep it running", text: "The program ends when it runs out of lines. A loop keeps it going.", lines: [L.loop], after: L.wait},
+  {phase: 1, title: "Keep it running", text: "When a program runs out of lines, it ends. A <code>while</code> loop keeps it going until someone presses stop.", lines: [L.loop], after: L.wait},
   {phase: 1, title: "Spin the motor", text: "This is the line that makes it move.", lines: [L.power], after: L.loop},
   // ---- run ----
   {

@@ -24,18 +24,18 @@ const sees = now => now.running && /tx :/.test(now.screen);
 const steps = [
   // ---- wire ----
   plugBattery,
-  take("limelight", "Get a Limelight", "Click the Limelight 3A in the parts bin, or drag it onto the mat. Its camera looks toward the back of the mat.", [-100, 62]),
+  take("limelight", "Get a Limelight", "Drag the Limelight onto the mat. It's a camera that finds things and tells your code where they are. It looks toward the back of the mat.", [-100, 62]),
   {
     phase: 0, title: "Plug it into the hub", view: "usb",
     text: "Drag the plug at the end of its cable into the blue USB 3.0 port, on the top edge of the hub, by the battery.",
     part: "plug", id: 3, done: now => now.port === 3,
     oops: now => now.port === 2 && "That's the USB 2.0 port. Use the blue one next to it, USB 3.0. It's the faster of the two."
   },
-  take("block:orange", "Get an orange block", "Put it on the mat behind the Limelight, where its camera can see it.", [-100, -40]),
+  take("block:orange", "Get an orange block", "Drag an orange block onto the mat. Put it farther back than the Limelight, so the camera can see it.", [-100, -40]),
   // ---- code ----
-  {phase: 1, title: "Tell the code there's a Limelight", text: "Give it a name. Type this on the empty line:", lines: [L.declare], after: /^publicclassLimelights/},
+  {phase: 1, title: "Tell the code there's a Limelight", text: "Your code doesn't know about the camera yet, so make a variable for it. Type this on the empty line:", lines: [L.declare], after: /^publicclassLimelights/},
   {phase: 1, title: "Find it on the robot", text: "This line connects the name to the camera on the USB 3.0 port.", lines: [L.get], after: /^publicvoidrunOpMode/},
-  {phase: 1, title: "Pick a pipeline and start it", text: "A Limelight can keep up to 10 pipelines. You pick one, then turn the camera on.", lines: [L.pipeline, L.start], after: L.get},
+  {phase: 1, title: "Pick a pipeline and start it", text: "A pipeline tells the Limelight what to look for. It can store 10 of them, so you pick one, then turn the camera on.", lines: [L.pipeline, L.start], after: L.get},
   {phase: 1, title: "Wait for the driver", text: "Everything after this line waits for play.", lines: [L.wait], after: L.start},
   {phase: 1, title: "Keep it running", text: "A loop keeps asking the camera what it sees.", lines: [L.loop], after: L.wait},
   {phase: 1, title: "Get the newest result", text: "The camera takes 90 pictures a second. This asks for the latest one.", lines: [L.result], after: L.loop},

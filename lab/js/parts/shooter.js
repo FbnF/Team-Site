@@ -56,45 +56,50 @@ const shotNow = (now, seen) => { from = seen.from ??= now.shots; return now.shot
 const steps = [
   // ---- build ----
   plugBattery,
-  take("flymotor", "Get a fast motor", "This Yellow Jacket turns 6000 times a minute, because it has no gears slowing it down. It's on a stand with its shaft pointing down.", [-120, -35]),
+  take("flymotor", "Get a fast motor", "Drag the fast motor onto the mat. It spins 100 times every second. It's on a stand with its shaft pointing down. The shaft is the metal rod that spins.", [-120, -35]),
   {
-    phase: 0, title: "Put a wheel on it", text: "Drag a Hogback wheel out of the bin and drop it right under the motor. It goes on the shaft. That's called direct drive: one turn of the motor is one turn of the wheel.",
+    phase: 0, title: "Put a wheel on it", uses: ["hogback"], onto: "hogback",
+    text: "Drag the wheel under the motor and drop it on the yellow circle, so it goes on the shaft. Every time the motor turns once, the wheel turns once too. That's called direct drive.",
     done: now => now.wheelOn,
-    oops: now => now.wheels && "Drop the middle of the wheel right under the motor."
+    end: "It's on the shaft. When the motor spins, the wheel spins.",
+    oops: now => now.wheels && "Almost. Pick up the wheel and drop its middle right on the yellow circle, under the motor."
   },
   {
-    phase: 0, title: "Plug in the motor", text: "Drag its plug into motor port 0.",
+    phase: 0, title: "Plug in the motor", text: "Drag the motor's plug into motor port 0, on the left side of the hub.",
     part: "plug", id: 0, done: now => now.port === 0,
     oops: now => now.port > 0 && `That's port ${now.port}. Move it to port 0.`
   },
   {
-    phase: 0, title: "Give the ball something to squeeze against", text: "Get a tall wood block. Leave a gap between it and the wheel that's a bit smaller than the ball. Where you put it decides which way the ball goes. You can move it any time.",
-    done: now => now.walls > 0
+    phase: 0, title: "Give the ball something to squeeze against", uses: ["tallblock"],
+    text: "Drag a tall wood block next to the wheel. The ball has to get squeezed between them, so leave a gap that's a bit smaller than the ball. You can move it any time.",
+    done: now => now.walls > 0,
+    end: "That works. Where you put the block decides which way the ball goes."
   },
-  take("ball", "Get a ball", "A foam ball. Keep it away from the wheel for now.", [-20, 66]),
+  take("ball", "Get a ball", "Drag the foam ball onto the mat. Keep it away from the wheel for now.", [-20, 66]),
   // ---- code ----
-  {phase: 1, title: "Tell the code there's a motor", text: "DcMotorEx is a motor you can give a speed. Type this on the empty line:", lines: [L.declare], after: /^publicclassShooter/},
-  {phase: 1, title: "Find it on the robot", text: "This connects the name to the motor on port 0.", lines: [L.get], after: /^publicvoidrunOpMode/},
-  {phase: 1, title: "Wait for the driver", text: "Everything after this waits for play.", lines: [L.wait], after: L.get},
-  {phase: 1, title: "Keep it running", text: "A loop, so it keeps checking the buttons.", lines: [L.loop], after: L.wait},
-  {phase: 1, title: "A spins it up", text: "setPower only says how hard to push. setVelocity says how fast to go, so every shot can be the same.", lines: [L.ifA, L.go], after: L.loop},
-  {phase: 1, title: "B stops it", text: "Zero ticks a second.", lines: [L.ifB, L.stop], after: L.ifA, block: true},
+  {phase: 1, title: "Tell the code there's a motor", text: "Make a variable for the motor. This kind is called <code>DcMotorEx</code>, and you can tell it exactly how fast to spin. Type this on the empty line:", lines: [L.declare], after: /^publicclassShooter/},
+  {phase: 1, title: "Find it on the robot", text: "So far it's only a name. This line connects it to the real motor in port 0.", lines: [L.get], after: /^publicvoidrunOpMode/},
+  {phase: 1, title: "Wait for the driver", text: "Everything after this line waits until someone presses play.", lines: [L.wait], after: L.get},
+  {phase: 1, title: "Keep it running", text: "The loop checks the buttons again and again, until someone presses stop.", lines: [L.loop], after: L.wait},
+  {phase: 1, title: "A spins it up", text: "If you press A, the motor starts. <code>setPower</code> only says how hard to push. <code>setVelocity</code> says how fast to spin, so every shot can be the same.", lines: [L.ifA, L.go], after: L.loop},
+  {phase: 1, title: "B stops it", text: "If you press B, the motor stops. A speed of 0 means stopped.", lines: [L.ifB, L.stop], after: L.ifA, block: true},
   // ---- run ----
   {
     phase: 2, title: "Spin it up", text: "Press INIT, then play. Press A and wait for the number in the corner to stop climbing.",
     done: now => now.running && now.target > 0 && now.rpm > 300 && Math.abs(now.rpm - now.target) < now.target * 0.03,
-    end: "The page works out the edge speed for you. It's how far the edge of the wheel travels in a second: 3.14 x 0.096 m x turns a second."
+    end: "The corner also shows how fast the edge of the wheel is moving. The edge is the part that touches the ball, so that's the speed that matters."
   },
   {
     phase: 2, title: "Shoot", text: "With the wheel spinning, drag the ball into the gap between the wheel and the block, and let go.",
     done: shotNow, oops: missed,
-    end: "The ball left at half the speed of the wheel's edge, because the block side wasn't moving. The wheel also slowed down. The ball's speed came out of the wheel."
+    end: "The ball left at half the speed of the wheel's edge, because the wheel pushed one side and the block just stood there. The wheel slowed down too, because it gave some of its speed to the ball."
   },
   {
-    phase: 2, title: "Make it heavier", text: "Press stop. Bolt the steel flywheel on by dropping it on the middle of the wheel. Run it, press A, let it get up to speed, and shoot again.",
+    phase: 2, title: "Make it heavier", uses: ["flywheel"], onto: "flywheel",
+    text: "Press stop. Drag the steel flywheel onto the middle of the wheel. It's heavy, and it's harder to slow down something heavy. Run it, press A, wait until it stops speeding up, and shoot again.",
     done: (now, seen) => { const shot = shotNow(now, seen); return shot && now.heavy; },
     oops: missed,
-    end: "It lost less speed this time, so the next ball would go almost as fast. It also took longer to get up to speed. That's the trade."
+    end: "The wheel slowed down less this time, so the next ball would go almost as fast. But it also takes longer to get up to speed."
   },
   {
     phase: 2, title: "Hit 10 m/s", text: "Now pick the speed. The ball gets half the edge speed, so what does the edge need? Change 1400 until a shot leaves at 10 m/s, give or take 0.5. Press A and let it get up to speed before each shot.",
@@ -102,7 +107,7 @@ const steps = [
     oops: (now) => missed(now) || (now.running && now.shots > from && Math.abs(now.speed - 10) > 0.5 && `That one left at ${now.speed.toFixed(1)} m/s. The ball gets half the edge speed. Press stop, change the number, and try again.`),
     end: "Double the number and the ball goes twice as fast. This page leaves out the ball slipping and squishing, so a real one comes out slower. Measure yours."
   },
-  {phase: 2, title: "Play around", text: "It's yours. Try a second motor and wheel instead of the block. Motor port 1 is named <code>shooter2</code>, and one of the two has to be reversed."}
+  {phase: 2, title: "Play around", text: "It's yours. Try a second motor and wheel instead of the block. Motor port 1 is named <code>shooter2</code>, and one of the two has to be reversed. When you're ready, the <a href=\"drivetrain.html\">drivetrain</a> is next."}
 ];
 
 const rpm = it => it ? Math.abs(it.state.vel) / it.tpr * 60 : 0;

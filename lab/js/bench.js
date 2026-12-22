@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
-import {SPLINE_Y, holeOver, splineNear} from "./claw.js";
+import {SPLINE_Y, HUB_Y, holeOver, splineNear} from "./claw.js";
 import {SHAFT_NEAR} from "./shooter.js";
 
 export const HUB = {x: 40, z: -35};
@@ -532,6 +532,16 @@ export function createBench(el, {make, onChange, allowed, onError, robot = false
     p.copy(want);
   }
 
+  // where a part of this kind bolts on, for the rings. A part is held at `lift` while it's dragged, so it's never behind what it goes on.
+  const liftOf = kind => ({servohub: SPLINE_Y + 8, beam: SPLINE_Y + HUB_Y + 6})[kind.split(":")[0]] ?? null;
+  function mounts(kind, self) {
+    const k = kind?.split(":")[0], all = [...items.values()].filter(i => i !== self), taken = o => all.some(i => i.on === o.id && !i.holes);
+    const [on, y] = {servohub: ["servo", SPLINE_Y], beam: ["servohub", SPLINE_Y + HUB_Y], hogback: ["flymotor", 6], flywheel: ["hogback", 40]}[k] || [];
+    return robot || !on ? [] : all.filter(i => i.kind === on && (k === "beam" ? i.on : !taken(i)))
+      .map(i => ({id: "mount:" + i.id, r: 13, at: () => V(i.body.position.x, y, i.body.position.z)}));
+  }
+  const showMounts = (kind, self) => mounts(kind, self).forEach(s => { ringFor(s).visible = true; });
+
   // rings that show where the connector in your hand can go
   const rings = new Map();
   function ringFor(s) {
@@ -596,11 +606,17 @@ export function createBench(el, {make, onChange, allowed, onError, robot = false
     drawWires();
   }
   // circles around the connector to pick up and the place it goes
-  let target = null;
+  let target = null, onto = null;
   function point() {
     const on = target && plugs[target.k] && !hand && wiring[target.k] !== target.id;
     here.visible = !!on;
     hideRings();
+    if (hand && movable(hand)) showMounts(movable(hand).kind, movable(hand));
+    else if (onto && !hand) {
+      showMounts(onto);
+      const loose = [...items.values()].find(i => i.kind.split(":")[0] === onto.split(":")[0] && !i.on);     // they have one out, but it isn't on yet
+      if (loose && mounts(onto).length) { here.visible = true; here.position.copy(loose.body.position).setY(loose.body.position.y + 8); }
+    }
     if (!on) return redraw();
     const s = findSpot(target.id);
     if (s) ringFor(s).visible = true;
@@ -699,9 +715,12 @@ export function createBench(el, {make, onChange, allowed, onError, robot = false
     // drag at the height it plugs in at, so it lands where the pointer is
     ground.constant = -(movable(k) ? (robot ? movable(k).body.position.y : 12) : spotAt(spotsFor(k)[0]).y) - (robot ? rig.position.y : 0);
     if (movable(k)) {
+      const item = movable(k), up = robot ? null : liftOf(item.kind);
+      if (up !== null) ground.constant = -(item.body.position.y + 3);
       ray.ray.intersectPlane(ground, spot);
       if (robot) stage.worldToLocal(spot);
-      held = movable(k).body.position.clone().sub(spot);
+      held = item.body.position.clone().sub(spot);
+      if (up !== null) ground.constant = -up;
       return;
     }
     here.visible = false;
@@ -726,6 +745,7 @@ export function createBench(el, {make, onChange, allowed, onError, robot = false
       item.body.position.x = spot.x + held.x;
       item.body.position.z = spot.z + held.z;
       if (robot) { settle(item); lift(); } else keepIn(item);
+      if (!robot) item.body.position.y = liftOf(item.kind) ?? item.body.position.y;
       item.moved?.();
       place();
       return;
@@ -738,13 +758,22 @@ export function createBench(el, {make, onChange, allowed, onError, robot = false
     spotsFor(hand).forEach(s => ringFor(s).scale.setScalar(s === n?.s && n.d < 14 ? 1.25 : 1));
     drawWires();
   });
+  // let go of a lifted part: a hub that isn't over a servo goes down to the mat, right under the pointer
+  function land(item, e) {
+    if (item.holes) item.body.position.y = SPLINE_Y + HUB_Y;
+    if (!item.hub || splineNear([...items.values()].filter(i => i.kind === "servo"), item.body.position.x, item.body.position.z, s => [...items.values()].some(h => h !== item && h.hub && h.on === s.id))) return;
+    ground.constant = -3;
+    aim(e);
+    if (ray.ray.intersectPlane(ground, spot)) { item.body.position.x = spot.x + held.x; item.body.position.z = spot.z + held.z; }
+    keepIn(item);
+  }
   const drop = e => {
     if (!hand) return;
     const k = hand;
     hand = null;
     if (movable(k)) {
       if (Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 5) turn(movable(k));   // a click, not a drag: turn it
-      else if (!robot) { bolt(movable(k)); place(); }
+      else if (!robot) { land(movable(k), e); bolt(movable(k)); place(); }
       reframe();
       return onChange(wiring);
     }
@@ -771,6 +800,8 @@ export function createBench(el, {make, onChange, allowed, onError, robot = false
     live: () => wiring.battery === "power",
     /** point("motor1.plug", "m0") circles the plug and motor port 0. point() clears it. */
     point(k, id) { target = k ? {k, id} : null; point(); },
+    /** circles the places a part of this kind bolts on to, like "servohub". aimFor() clears them. */
+    aimFor(kind) { onto = kind || null; point(); },
     /** look("ports") or look(() => ({at, far, fit})) moves in close, look() goes back to the whole mat */
     look(v) {
       if ((v || null) === view) return;
@@ -778,9 +809,18 @@ export function createBench(el, {make, onChange, allowed, onError, robot = false
       gliding = true;
     },
     // where on the mat a point on the page is, or null if it's off the mat
-    ground(x, y) {
+    ground(x, y, kind = "") {
       aim({clientX: x, clientY: y});
       const p = V(0, 0, 0);
+      const up = robot ? null : liftOf(kind);
+      if (up !== null) {                                     // over something it bolts to? A hub or a beam is held above the mat
+        ground.constant = -up;
+        if (ray.ray.intersectPlane(ground, p)) {
+          const near = mounts(kind).map(s => s.at()).find(s => Math.hypot(s.x - p.x, s.z - p.z) < 18);
+          if (near) return [near.x, near.z];
+          if (kind.startsWith("beam") && p.x >= bounds.x[0] && p.x <= bounds.x[1] && p.z >= bounds.z[0] && p.z <= bounds.z[1]) return [Math.round(p.x), Math.round(p.z)];
+        }
+      }
       ground.constant = robot ? -rig.position.y : 0;
       if (!ray.ray.intersectPlane(ground, p)) return null;
       if (robot) stage.worldToLocal(p);

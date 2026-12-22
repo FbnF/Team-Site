@@ -6,10 +6,11 @@ const open = text => text.split("{").length > text.split("}").length;   // a { s
 
 /**
  * guide(): {now: [lines of the current step], all: [every line worth explaining]}
+ * known(): declarations the list of names should know about, when they aren't in the editor.
  * onEnter(row): called when Enter is pressed; return true if it's been dealt with, or a string to show under the line.
  * onFollow(line, progress): what's being typed, whenever that changes.
  */
-export function createEditor(area, {guide, onChange, onEnter, onFollow}) {
+export function createEditor(area, {guide, known = () => "", onChange, onEnter, onFollow}) {
   const CM = window.CodeMirror;
   let mark = null, under = null, at = null, bad = null, note = "";
 
@@ -141,7 +142,7 @@ export function createEditor(area, {guide, onChange, onEnter, onFollow}) {
   }
   function hint() {
     const c = cm.getCursor(), before = cm.getLine(c.line).slice(0, c.ch), after = cm.getLine(c.line).slice(c.ch);
-    const {word, items, note} = names(cm.getValue(), before);
+    const {word, items, note} = names(known() + cm.getValue(), before);
     const from = {line: c.line, ch: c.ch - word.length};
     if (note) return {from, to: c, list: [{text: word, className: "note", displayText: note, hint() {}}]};
     return {from, to: c, list: items.map(x => ({

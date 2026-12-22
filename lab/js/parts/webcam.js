@@ -25,14 +25,14 @@ const ys = now => [...now.screen.matchAll(/^y : (-?[\d.]+)/gm)].map(m => +m[1]);
 const steps = [
   // ---- wire ----
   plugBattery,
-  take("webcam", "Get a webcam", "Click the webcam in the parts bin, or drag it onto the mat. This is a Logitech C270, the one most FTC teams start with. Its lens looks toward the back of the mat.", [-100, 62]),
+  take("webcam", "Get a webcam", "Drag the webcam onto the mat. It's a normal computer camera, and your code can look through it. It looks toward the back of the mat.", [-100, 62]),
   {
     phase: 0, title: "Plug it into the hub", view: "usb",
     text: "Drag the plug at the end of its cable into the blue USB 3.0 port, on the top edge of the hub.",
     part: "plug", id: 3, done: now => now.port === 3,
     oops: now => now.port === 2 && "That's USB 2.0. It would work, but FIRST says to use USB 3.0 for a webcam: static from a camera on the 2.0 port can drop the robot's Wi-Fi."
   },
-  take("apriltag", "Get an AprilTag", "Put it behind the webcam, facing it. An AprilTag is a printed square, like a QR code, that a camera can find and measure.", [-100, -100]),
+  take("apriltag", "Get an AprilTag", "Drag an AprilTag onto the mat. Put it farther back than the webcam, so the camera can see it. It's a printed square, a bit like a QR code, and the camera can work out how far away it is.", [-100, -100]),
   // ---- code ----
   {phase: 1, title: "Make an AprilTag finder", text: "Type this inside runOpMode:", lines: [L.finder], after: /^publicvoidrunOpMode/},
   {phase: 1, title: "Connect it to the webcam", text: "This one's long. It starts the camera and hands its pictures to the AprilTag finder.", lines: [L.portal], after: L.finder},
@@ -66,7 +66,7 @@ const steps = [
     done: now => running(now) && count(now) === 2 && xs(now).length === 2,
     end: "The for loop ran twice, once for each tag in the list. With one tag it runs once, and with none it doesn't run at all."
   },
-  {phase: 3, title: "Play around", text: "It's all yours. Try showing <code>detection.ftcPose.bearing</code>: how many degrees the robot would turn to face the tag. Or <code>detection.id</code>, the number printed in the tag."}
+  {phase: 3, title: "Play around", text: "It's all yours. Try showing <code>detection.ftcPose.bearing</code>: how many degrees the robot would turn to face the tag. Or <code>detection.id</code>, the number printed in the tag. When you're ready, the <a href=\"gripper.html\">gripper</a> is next."}
 ];
 
 export default {

@@ -3,6 +3,7 @@
 //
 // Its steps happen in order, and `phase` is which of the four words at the top is lit.
 //   take a part out:    take: a kind from the bin (or a list of them), at: [x, z] where Next puts it on the mat.
+//                       uses: parts to light up in the bin for a step that isn't only `take`. onto: circle where a part of this kind bolts on.
 //   plug something in:  part, id: the connector and where it goes, as the guide counts it (motor port 0 is 0, the programmer is "prog").
 //                       item: whose connector, if it isn't the guide's own kind. then: another one to connect along with it.
 //                       oops(now): what to say if it's in the wrong spot.
@@ -20,7 +21,7 @@ import {createEditor} from "./editor.js";
 import {using, nameOf, rowOf, squash, follow} from "./suggest.js";
 import {build, Session} from "./runner.js";
 
-const GUIDES = [["motor", "Motors.java"], ["servo", "Servos.java"], ["color", "ColorSensors.java"], ["distance", "DistanceSensors.java"], ["limelight", "Limelights.java"], ["webcam", "Webcams.java"], ["drivetrain", "Drivetrain.java"], ["gripper", "Gripper.java"], ["shooter", "Shooter.java"]];
+const GUIDES = [["motor", "Motors.java"], ["servo", "Servos.java"], ["color", "ColorSensors.java"], ["distance", "DistanceSensors.java"], ["limelight", "Limelights.java"], ["webcam", "Webcams.java"], ["gripper", "Gripper.java"], ["shooter", "Shooter.java"], ["drivetrain", "Drivetrain.java"]];
 const which = document.getElementById("guide").dataset.part;
 const {default: part} = await import(`./parts/${which}.js`);
 const {steps: STEPS, lines: LINES, given: GIVEN, skeleton: SKELETON} = part;
@@ -53,7 +54,7 @@ function save() {
   if (!ready) return;
   const {line, ch} = editor.cm.getCursor();
   const items = world.all().map(i => ({id: i.id, kind: i.kind, at: [Math.round(i.body.position.x), Math.round(i.body.position.z), +i.body.rotation.y.toFixed(4)], state: i.save?.()}));
-  try { localStorage.setItem(part.saved, JSON.stringify({code: source(), step, furthest, finished: [...finished], items, wiring: bench.wiring, config, cursor: [line, ch]})); }
+  try { localStorage.setItem(part.saved, JSON.stringify({code: source(), step, furthest, done: furthest === STEPS.length - 1, finished: [...finished], items, wiring: bench.wiring, config, cursor: [line, ch]})); }
   catch { /* private window or full: the page still works, it just won't remember */ }
 }
 function saved() {
@@ -98,7 +99,7 @@ const bench = createBench($("bench"), {
 });
 const world = createWorld(bench, config);
 const bin = createBin($("bin"), {bench, world, busy: on, say, changed: () => wired(),
-  spotFor: kind => { const s = STEPS[step]; return s?.take && [s.take].flat().includes(kind) ? s.at : undefined; }});
+  spotFor: kind => { const s = STEPS[step]; return s?.take && [s.take].flat().includes(kind) ? s.at : undefined; }, dropped: () => pointAt()});
 
 // The guide counts ports the way the hub labels them: motor port 0 is 0, a motor's own red socket is "red",
 // the programmer's pins are "prog". The bench names every spot on the mat ("m0", "motor1.red", "programmer1.servo").
@@ -139,7 +140,7 @@ function wired() {
   const w = view();
   part.selects.forEach((s, i) => { selects[i].value = s.get(w) ?? ""; selects[i].disabled = !w.item || on(); });
   bin.refresh();
-  if (STEPS[step].part || STEPS[step].take) { pointAt(); showText(); }
+  if (STEPS[step].part || STEPS[step].take || STEPS[step].uses) { pointAt(); showText(); }
   save();
 }
 
@@ -264,7 +265,8 @@ const closeUp = {programmer: () => world.main("programmer")?.view() ?? null};
 function pointAt() {
   const s = STEPS[step], it = world.main(s.item || part.kind);
   bench.look(closeUp[s.view] || s.view);
-  bin.point(!finished.has(step) && s.take ? [s.take].flat().filter(k => !has(k, s.more)) : null);
+  bin.point(!finished.has(step) && s.take ? [s.take].flat().filter(k => !has(k, s.more)) : !finished.has(step) && s.uses && !(s.onto && world.of(s.onto).some(i => !i.on)) ? s.uses : null);
+  bench.aimFor(finished.has(step) ? null : s.onto);
   const key = (plug, n) => plug === "battery" ? ["battery", "power"] : [plugOf(it, plug), it && spotFor(it, plug, n)];
   if (!s.part || finished.has(step) || (s.part !== "battery" && !it)) bench.point();
   else if (s.then && bench.wiring[key(s.part, s.id)[0]] === key(s.part, s.id)[1]) bench.point(...key(...s.then));
@@ -282,6 +284,8 @@ function showText() {
 }
 
 let furthest = 0;
+// the parts the steps have used up to now, or null for everything once they're on their own
+const shelf = () => furthest === STEPS.length - 1 ? null : [...new Set(STEPS.slice(0, furthest + 1).flatMap(s => [s.take || [], s.uses || []].flat(2)))];
 // what's on the page. The gamepad also shows up as soon as the code uses it.
 function layout() {
   const g = $("guide"), was = g.className, phase = STEPS[furthest].phase, own = phase > 0 && usesPad();
@@ -294,6 +298,7 @@ function showStep(i, asLeft) {
   seen = {};
   furthest = Math.max(furthest, i);
   const s = STEPS[i];
+  bin.only(shelf());
   layout();
   $("back").disabled = i === 0;
   $("next").disabled = i === STEPS.length - 1;

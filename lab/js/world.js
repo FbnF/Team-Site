@@ -143,6 +143,7 @@ export function createWorld(bench, config) {
     /** call once a new Session has been made */
     start(session) {
       for (const m of Object.values(session.sim.motors)) {
+        if (session.sim.scene.motor) continue;               // the lesson already said how heavy it is
         m.ks = 0;                                            // 312 RPM is already the no-load speed, friction included
         if (bench.robot) m.tau = 0.3;                         // a whole robot takes longer to get going than a motor on its own
       }

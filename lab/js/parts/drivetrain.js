@@ -66,18 +66,21 @@ const steps = [
   // ---- build ----
   {
     phase: 0, title: "Build a frame",
-    text: "Drag U-channel from the parts bin onto the field. Parts snap to goBILDA's holes, 24 mm apart. Click a part to turn it, or point at it and press R. Two 15 hole sides and two 11 hole cross pieces fit together into a rectangle.",
+    uses: ["channel:15", "channel:11"],
+    text: "First, build a rectangle. Drag in two long U-channels (15 hole) for the sides, and two short ones (11 hole) to go across. They snap into place. Click one to turn it, or point at it and press R.",
     done: now => now.count.channel >= 4,
     end: "That's a frame. You can add more channel whenever you want."
   },
   {
     phase: 0, title: "Four motors",
-    text: "Put a Yellow Jacket in each corner, inside the frame, with its shaft pointing out through the side. Click a motor to turn it.",
+    uses: ["drivemotor"],
+    text: "Put a motor in each corner, inside the frame. Its shaft is the metal rod that spins, and it should point out through the side. Click a motor to turn it.",
     done: now => now.count.drivemotor >= 4
   },
   {
     phase: 0, title: "Mecanum wheels",
-    text: "Drop a mecanum wheel next to each motor's shaft and it locks on. There are two kinds, left slant and right slant. Use two of each.",
+    uses: ["mecanum:left", "mecanum:right"],
+    text: "Drop a wheel next to each motor's shaft and it locks on. These are mecanum wheels. The small rollers on them let the robot slide sideways. There are two kinds, left slant and right slant. Use two of each.",
     done: now => now.mounted >= 4,
     oops: now => now.count.mecanum > now.mounted && `${now.count.mecanum - now.mounted} of the wheels aren't on a motor. Drop each one right next to a motor's shaft.`
   },
@@ -88,7 +91,7 @@ const steps = [
     oops: now => now.wrongSlant.length > 0 && `The ${list(now.wrongSlant)} wheel${now.wrongSlant.length > 1 ? "s lean" : " leans"} the wrong way.`,
     end: "That's the X. Any other way, the robot can still drive and turn, but it can't slide sideways."
   },
-  {phase: 0, title: "The Control Hub", text: "Click the Control Hub in the parts bin. It goes in the middle of the robot, with the battery in front of it.", done: now => now.count.controlhub > 0},
+  {phase: 0, title: "The Control Hub", uses: ["controlhub"], text: "Drag in the Control Hub. That's the robot's computer. It goes in the middle of the robot, with the battery in front of it.", done: now => now.count.controlhub > 0},
   plugBattery,
   {
     phase: 0, title: "Plug in the motors", view: "robotPorts",
@@ -107,8 +110,8 @@ const steps = [
     text: `Each turn of a wheel rolls it once around its outside: 104 mm × π = ${Math.round(PER_TURN)} mm.<br>The Yellow Jacket turns 312 times a minute, which is 5.2 times a second.<br>So the top speed forward is ${Math.round(PER_TURN)} × 5.2 = ${Math.round(TOP)} mm a second, about ${(TOP / 304.8).toFixed(1)} feet. A real robot is a bit slower, and slower still sideways.`
   },
   // ---- code ----
-  {phase: 1, title: "Name the four motors", text: "One for each corner. Type these on the empty lines:", lines: [L.fl, L.bl, L.fr, L.br], after: /^publicclassDrivetrain/},
-  {phase: 1, title: "Find them on the robot", text: "Ports 0 to 3 have these names.", lines: [L.getFl, L.getBl, L.getFr, L.getBr], after: /^publicvoidrunOpMode/},
+  {phase: 1, title: "Name the four motors", text: "Your code needs a variable for each motor, one for each corner. Type these on the empty lines:", lines: [L.fl, L.bl, L.fr, L.br], after: /^publicclassDrivetrain/},
+  {phase: 1, title: "Find them on the robot", text: "These lines connect each name to the real motor in ports 0 to 3.", lines: [L.getFl, L.getBl, L.getFr, L.getBr], after: /^publicvoidrunOpMode/},
   {phase: 1, title: "Wait for the driver", text: "Everything after this line waits for play.", lines: [L.wait], after: L.getBr},
   {phase: 1, title: "Keep it running", text: "A loop reads the sticks over and over.", lines: [L.loop], after: L.wait},
   {phase: 1, title: "Read the sticks", text: "Forward and sideways come from the left stick, turning from the right one.", lines: [L.y, L.x, L.rx], after: L.loop},

@@ -43,64 +43,70 @@ const there = now => now.running && Math.abs(now.pos - now.target) < 0.02;
 const steps = [
   // ---- build ----
   plugBattery,
-  take("servo", "Get a servo", "goBILDA's dual mode servo. It turns whatever is on its spline, the gold post on top. Click it in the parts bin, or drag it onto the mat.", [-104, 34]),
+  take("servo", "Get a servo", "Drag a servo onto the mat. A servo turns to one spot and stays there. This one is going to open and close your claw.", [-104, 34]),
   {
-    phase: 0, title: "Put a servo hub on it", text: "Drag a servo hub out of the bin and drop it on the gold post. Beams bolt to the hub, and the hub turns with the servo.",
+    phase: 0, title: "Put a servo hub on it", uses: ["servohub"], onto: "servohub",
+    text: "Drag the servo hub onto the servo and drop it on the yellow circle. That's the part of the servo that turns. The hub is a small round plate with holes in it, so you can bolt things to it.",
     done: now => now.hubOn,
-    oops: now => now.hubs && "Drop the hub right on the gold post on top of the servo."
+    end: "It's on. When the servo turns, the hub turns with it.",
+    oops: now => now.hubs && "Almost. Pick up the hub and drop it right on the yellow circle, on top of the servo."
   },
   {
-    phase: 0, title: "Bolt on a finger", text: "Drag a flat beam over so one of its holes is on the hub. That's a finger. Click it to turn it on its bolt.",
+    phase: 0, title: "Bolt on a finger", uses: ["beam:9"], onto: "beam",
+    text: "Drag a flat beam to the hub, so one of its holes is on the yellow circle. It bolts on, and now you have a finger. Click the beam to turn it.",
     done: now => now.moving > 0,
-    oops: now => now.beams && "Drop it so one of its holes is over the hub."
+    end: "That's your first finger. It turns when the servo turns. Click it to point it a different way.",
+    oops: now => now.beams && "Almost. Pick up the beam and drop it so one of its holes is on the yellow circle."
   },
   {
-    phase: 0, title: "Give it something to squeeze against", text: "A claw needs two sides. Put another beam where the first one can swing into it. A beam that isn't on a hub stands on a post, as if it's bolted to the robot. You can also put a second servo on the other side.",
-    done: now => now.beams >= 2
+    phase: 0, title: "Give it something to squeeze against", uses: ["beam:9", "beam:13"],
+    text: "One finger can't grab anything by itself. Put another beam on the mat where the first one can swing into it. This one doesn't move. It stands on its own post, like it's bolted to the robot.",
+    done: now => now.beams >= 2,
+    end: "Now your claw has two sides. You can still drag this beam or click it to turn it."
   },
   {
-    phase: 0, title: "Plug in the servo", text: "Drag its plug into servo port 0, at the bottom of the hub.",
+    phase: 0, title: "Plug in the servo", text: "Drag the servo's plug into servo port 0. The servo ports are along the bottom of the Control Hub.",
     part: "plug", id: 0, done: now => now.port === 0,
     oops: now => now.port > 0 && `That's servo port ${now.port}. Move it left to port 0.`
   },
-  take("tallblock", "Get something to grab", "A tall wood block, so the fingers can reach it. You'll put it between them in a bit.", [-60, 80]),
+  take("tallblock", "Get something to grab", "Drag the tall wood block onto the mat. This is what your claw is going to grab. Leave it off to the side for now.", [-60, 80]),
   // ---- code ----
-  {phase: 1, title: "Tell the code there's a servo", text: "Type this on the empty line:", lines: [L.declare], after: /^publicclassGripper/},
-  {phase: 1, title: "Find it on the robot", text: "This connects the name to the servo on port 0.", lines: [L.get], after: /^publicvoidrunOpMode/},
-  {phase: 1, title: "Wait for the driver", text: "Everything after this waits for play.", lines: [L.wait], after: L.get},
-  {phase: 1, title: "Keep it running", text: "A loop, so it keeps checking the buttons.", lines: [L.loop], after: L.wait},
-  {phase: 1, title: "A opens it", text: "When A is held, send the servo to one end.", lines: [L.ifA, L.open], after: L.loop},
-  {phase: 1, title: "B closes it", text: "When B is held, send it to the other end.", lines: [L.ifB, L.close], after: L.ifA, block: true},
+  {phase: 1, title: "Tell the code there's a servo", text: "Your code doesn't know about the servo yet, so make a variable for it. Type this on the empty line:", lines: [L.declare], after: /^publicclassGripper/},
+  {phase: 1, title: "Find it on the robot", text: "So far it's only a name. This line connects it to the real servo in port 0.", lines: [L.get], after: /^publicvoidrunOpMode/},
+  {phase: 1, title: "Wait for the driver", text: "Everything after this line waits until someone presses play.", lines: [L.wait], after: L.get},
+  {phase: 1, title: "Keep it running", text: "The loop checks the buttons again and again, until someone presses stop.", lines: [L.loop], after: L.wait},
+  {phase: 1, title: "A opens it", text: "If you're holding A, the servo turns all the way to one end.", lines: [L.ifA, L.open], after: L.loop},
+  {phase: 1, title: "B closes it", text: "If you're holding B, it turns to the other end.", lines: [L.ifB, L.close], after: L.ifA, block: true},
   // ---- run ----
   {
-    phase: 2, title: "See which way it goes", text: "Press INIT, then play. Press A, then B, and watch the finger.",
+    phase: 2, title: "See which way it goes", text: "Press INIT, then play. Hold A, then hold B, and watch the finger swing.",
     done: (now, seen) => {
       if (now.running && now.pad.a) seen.a = true;
       if (now.running && now.pad.b) seen.b = true;
       return seen.a && seen.b && !now.pad.b;
     },
-    end: "0 to 1 is 270 degrees, so the finger swings a long way. It stops if it runs into something."
+    end: "Going from 0 to 1 is most of the way around a circle, so the finger swings a long way. It stops if it hits something."
   },
   {
-    phase: 2, title: "Open it", text: "Press stop. Change the number for A to the spot where the claw is open, with room for the block. Try a few. Run it and press A.",
+    phase: 2, title: "Open it", text: "Press stop. Change the number under A so the claw opens enough for the block to fit. It can be anything from 0 to 1, like 0.4. Run it and hold A to see. It'll take a few tries.",
     done: (now, seen) => {
       if (now.running && now.pad.a) seen.a = true;
       return seen.a && there(now) && !now.pushing && now.grip.moving === 0;
     },
-    end: "That's your open number. It depends on how you built the claw, so nobody can tell it to you. You find it by trying."
+    end: "That's your open number. It depends on how you built your claw, so everyone's is different. You find it by trying."
   },
   {
-    phase: 2, title: "Close it on the block", text: "Drag the tall block between the fingers. Then run it and press B. If B opens the claw instead, swap the two numbers.",
+    phase: 2, title: "Close it on the block", text: "Drag the tall block between the fingers. Then run it and hold B. If B opens the claw instead, swap the two numbers.",
     done: now => now.grip.held,
     oops: now => now.running && now.grip.touching === 1 && !now.grip.held && "Only one finger is touching the block. Move it so it's between both fingers.",
     end: "The finger stopped at the block, but the servo is still trying to get to its number. That push is what holds the block."
   },
   {
-    phase: 2, title: "Don't squeeze too hard", text: "The readout shows where the finger stopped and where the servo is trying to go. A real servo gets hot pushing toward a number far past the block. Change B's number to a little past where it stopped. Run it and press B.",
+    phase: 2, title: "Don't squeeze too hard", text: "The numbers in the corner show where the finger stopped, and where the servo is still trying to go. If those are far apart, a real servo pushes too hard and gets hot. Change B's number so it's only a little past where the finger stopped. Run it and hold B.",
     done: now => now.grip.held && Math.abs(now.target - now.pos) < 0.06,
-    end: "It still holds the block, without straining. Teams do the same thing on a real robot: try a number, watch, change it."
+    end: "It still holds the block, but it isn't pushing so hard. Teams do the same thing on a real robot: try a number, watch, change it."
   },
-  {phase: 2, title: "Play around", text: "It's yours. Try a longer beam, turn the fingers, put a second servo on the other side, or use the toggle from the <a href=\"servo.html\">servo guide</a> so one button opens and closes it."}
+  {phase: 2, title: "Play around", text: "It's yours. Try a longer beam, turn the fingers, put a second servo on the other side, or use the toggle from the <a href=\"servo.html\">servo guide</a> so one button opens and closes it. When you're ready, the <a href=\"shooter.html\">shooter</a> is next."}
 ];
 
 const blank = {pos: 0.3, target: 0.3, pushing: false};

@@ -23,14 +23,14 @@ const shows = now => now.running && now.screen.includes("Distance (cm)");
 const steps = [
   // ---- wire ----
   plugBattery,
-  take("distance", "Get a distance sensor", "Click the 2m Distance Sensor in the parts bin, or drag it onto the mat. It looks to the left.", [124, 86]),
+  take("distance", "Get a distance sensor", "Drag the distance sensor onto the mat. It tells your code how far away something is. This one looks to the left.", [124, 86]),
   {
     phase: 0, title: "Plug in the distance sensor", view: "ports",
     text: "Drag the end of its cable into I2C port 0.",
     part: "plug", id: 0, done: now => now.port === 0,
     oops: now => now.port > 0 && `That's I2C port ${now.port}. Move it to port 0, the bottom one next to the orange I2C label.`
   },
-  take("block", "Get a block", "Any color works. Put it on the left side of the sensor, in front of its lenses.", [-40, 86]),
+  take("block", "Get a block", "Drag a wood block onto the mat. Put it to the left of the sensor, right in front of it. Any color works.", [-40, 86]),
   // ---- code ----
   {phase: 1, title: "Tell the code there's a distance sensor", text: "Give it a name, and make a place to keep its reading:", lines: [L.declare, L.number], after: /^publicclassDistanceSensors/},
   {phase: 1, title: "Find it on the robot", text: "This line connects the name to the real sensor on I2C port 0.", lines: [L.get], after: /^publicvoidrunOpMode/},
@@ -54,10 +54,10 @@ const steps = [
     end: "This sensor can see up to 2 meters away, so on a robot it can tell how far you are from a wall."
   },
   // ---- pair ----
-  {...take("motor", "Get a motor", "Press stop. Now let's turn a motor on when something gets close. Take a Yellow Jacket out of the parts bin.", [46, 47]), phase: 3},
+  {...take("motor", "Get a motor", "Press stop. Now let's turn a motor on when something gets close. Drag a motor onto the mat.", [46, 47]), phase: 3},
   {phase: 3, title: "Plug in the motor", text: "Its white plug goes into motor port 0.", item: "motor", part: "plug", id: 0, done: now => now.motorPort === 0, fresh: true,
     oops: now => now.motorPort > 0 && `That's motor port ${now.motorPort}. Move it up to port 0.`},
-  {phase: 3, title: "Connect the motor", text: "Red to red, black to black.", item: "motor", part: "red", id: "red", then: ["black", "black"], done: now => now.polarity === 1, fresh: true},
+  {phase: 3, title: "Connect the motor", text: "Red goes to red, and black goes to black.", item: "motor", part: "red", id: "red", then: ["black", "black"], done: now => now.polarity === 1, fresh: true},
   {phase: 3, title: "Add the motor", text: "Now the code. First, tell it there's a motor:", lines: [L.motor], after: L.number},
   {phase: 3, title: "Find the motor", text: "It's on motor port 0, named testMotor.", lines: [L.getMotor], after: L.get},
   {phase: 3, title: "When something is close", text: "Check the reading. This goes after the line that shows it.", lines: [L.close, L.go], after: L.show},
