@@ -31,15 +31,15 @@ const shows = (now, text) => now.running && now.screen.includes(text);
 const steps = [
   // ---- wire ----
   plugBattery,
-  take("color", "Get a color sensor", "Click the Color Sensor V3 in the parts bin, or drag it onto the mat. Its window faces right.", [36, 60]),
+  take("color", "Get a color sensor", "Drag the color sensor onto the mat. It shines a light on something and checks what color comes back. The small window on its right side is what it looks through.", [36, 60]),
   {
-    phase: 0, title: "Plug in the color sensor", view: "ports", text: "Drag the end of its cable into I2C port 0, on the right side of the hub.",
+    phase: 0, title: "Plug in the color sensor", view: "ports", text: "Drag the end of its cable into I2C port 0, on the right side of the hub. Sensors like this one plug in there.",
     part: "plug", id: 0, done: now => now.port === 0,
     oops: now => now.port > 0 && `That's I2C port ${now.port}. Move it to port 0, the bottom one next to the orange I2C label.`
   },
-  take(["block:green", "block:blue"], "Get two blocks", "Take a green block and a blue block out of the bin. Put them to the right of the sensor."),
+  take(["block:green", "block:blue"], "Get two blocks", "Drag a green block and a blue block onto the mat. Put them to the right of the sensor, so it can see them. The small squares under the wood block pick the color."),
   // ---- code ----
-  {phase: 1, title: "Tell the code there's a color sensor", text: "Give it a name. Type this on the empty line:", lines: [L.declare], after: /^publicclassColorSensors/},
+  {phase: 1, title: "Tell the code there's a color sensor", text: "Your code doesn't know about the sensor yet, so make a variable for it. Type this on the empty line:", lines: [L.declare], after: /^publicclassColorSensors/},
   {phase: 1, title: "Find it on the robot", text: "So far it's only a name. This line connects it to the real sensor on I2C port 0.", lines: [L.get], after: /^publicvoidrunOpMode/},
   {phase: 1, title: "Wait for the driver", text: "Everything after this line waits for play.", lines: [L.wait], after: L.get},
   {phase: 1, title: "Keep it running", text: "A loop keeps reading the sensor over and over.", lines: [L.loop], after: L.wait},

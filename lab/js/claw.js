@@ -37,4 +37,4 @@ export function holeOver(beam, x, z) {
 }
 
 /** the servo whose spline is close enough for a hub dropped at x, z, if it doesn't have one yet */
-export const splineNear = (servos, x, z, taken) => servos.find(s => !taken(s) && Math.hypot(s.body.position.x - x, s.body.position.z - z) < 12) || null;
+export const splineNear = (servos, x, z, taken) => servos.find(s => !taken(s) && Math.hypot(s.body.position.x - x, s.body.position.z - z) < 18) || null;

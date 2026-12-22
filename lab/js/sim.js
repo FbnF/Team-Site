@@ -60,7 +60,7 @@ export class Sim {
     if (this.type === "bench") {
       for (const h of scene.hw || ["frontMotor"]) {             // a name, or {name, type} to say what it is
         const n = h.name ?? h, type = h.type || (/servo/i.test(n) ? "servo" : /color/i.test(n) ? "color" : /dist/i.test(n) ? "distance" : "motor");
-        if (type === "servo") this.servos[n] = new ServoSim(n); else if (type === "motor") this.motors[n] = new Motor(n, {coast: 0.9}); else this.sensors[n] = type;
+        if (type === "servo") this.servos[n] = new ServoSim(n); else if (type === "motor") this.motors[n] = new Motor(n, {coast: 0.9, ...scene.motor}); else this.sensors[n] = type;
       }
       this.sensors.imu = "imu";
     } else this.buildRobot(robot);

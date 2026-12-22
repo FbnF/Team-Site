@@ -3,11 +3,11 @@ import {compile, Runtime, RunError, STEP_MS} from "./java.js";
 import {LIB, Host, blankPad} from "./ftc.js";
 import {Sim} from "./sim.js";
 
-export const build = src => compile(src, LIB);
+export const build = (src, options) => compile(src, LIB, options);
 
 export class Session {
   constructor(compiled, scene, robot) {
-    this.sim = new Sim(scene, robot); this.host = new Host(this.sim); this.rt = new Runtime(compiled.prog, this.host); this.host.rt = this.rt;
+    this.sim = new Sim(scene, robot); this.host = new Host(this.sim); this.rt = new Runtime(compiled.prog, this.host); this.host.rt = this.rt; this.rt.trace = compiled.trace ? [] : null;
     this.gen = this.rt.main(); this.state = "init"; this.error = null; this.startT = 0; this.stopT = 0; this.compiled = compiled;
   }
   start() { if (this.state === "init") { this.state = "running"; this.host.started = true; this.startT = this.sim.t; this.host.rt0 = this.sim.t; } }
