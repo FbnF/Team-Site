@@ -25,6 +25,14 @@ import calc from "./basics/calc.js";
 import inches from "./basics/inches.js";
 import pidf from "./basics/pidf.js";
 import presets from "./basics/presets.js";
+import recursion from "./basics/recursion.js";
+import branches from "./basics/branches.js";
+import queues from "./basics/queues.js";
+import plan from "./basics/plan.js";
+import search from "./basics/search.js";
+import bigo from "./basics/bigo.js";
+import trees from "./basics/trees.js";
+import order from "./basics/order.js";
 import shooter from "./basics/shooter.js";
 import {explain} from "./basics/coach.js";
 import {respond} from "./basics/respond.js";
@@ -227,7 +235,7 @@ function startLesson(home, lesson, next) {
       };
       if (player?.endless && !broken && !lesson.stuck(session, program)) player.start(played(session, program), program, false);        // it was only slow
       if (facing) player?.tick(dt);
-      if (stage) stage.frame(dt, session, go, {...lesson.now(session, program), ...player?.view(), ...follower?.view(), ...rounds()}); else go();
+      if (stage) stage.frame(dt, session, go, {...lesson.now(session, program), ...player?.view(), ...follower?.view(), ...rounds(), ...lesson.calls && {calls: player.calls()}}); else go();
       if (lesson.stuck && !steps[step].endless && !player?.playing && !broken && since > 1.2 && !session.told && lesson.stuck(session, program)) {
         session.told = true;
         say(/\d{6,}/.test(program) ? "That number is so big that the loop would take forever to finish. Try a smaller one." : "This loop never stops, so your program is stuck in it. Something inside the loop has to change what it checks.", true);
@@ -249,7 +257,7 @@ addEventListener("pageshow", upNext);                        // they came back f
 
 // ---- the whole page ----
 const goTo = el => el?.scrollIntoView({behavior: still ? "auto" : "smooth", block: "start"});
-const homes = [...document.querySelectorAll("[data-lesson]")], all = [kinds, motors, ifs, stop, loops, joystick, methods, drive, debugging, robotbugs, telemetry, upstick, arrays, gears, classes, wheels, sleepy, timers, states, shooter, calc, inches, pidf, presets];
+const homes = [...document.querySelectorAll("[data-lesson]")], all = [kinds, motors, ifs, stop, loops, joystick, methods, drive, debugging, robotbugs, telemetry, upstick, arrays, gears, classes, wheels, sleepy, timers, states, shooter, calc, inches, pidf, presets, recursion, branches, queues, plan, search, bigo, trees, order];
 const lessons = homes.map((home, i) => startLesson(home, all.find(l => l.id === home.dataset.lesson), () => goTo(homes[i + 1]?.closest(".lesson-block") || document.getElementById("parts"))));
 
 let last = 0, facing = null, checked = 0;

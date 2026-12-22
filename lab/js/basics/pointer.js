@@ -1,5 +1,5 @@
 // The bubble that points at what to look at next. A step's `point` says where: a pattern whose ( ) part is the spot in the code,
-// "end" for the empty last line, or "box:name" for a variable's box above the picture, "stick" for the joystick, "ds" for the Driver Station screen, "graph" for the graph, "walk" for the line by line button, or {row} for the end of a line.
+// "end" for the empty last line, or "box:name" for a variable's box above the picture, "stick" for the joystick, "ds" for the Driver Station screen, "graph" for the graph, "road" for the wheel and flag, "walk" for the line by line button, or {row} for the end of a line.
 const GAP = 12;
 
 export function createPointer(home, {cm}) {
@@ -39,12 +39,13 @@ export function createPointer(home, {cm}) {
         const frame = home.getBoundingClientRect();
         return place(Math.min(box.left - frame.left + 8, frame.width - el.offsetWidth - 8), box.bottom - frame.top + GAP, "under");
       }
-      if (target === "stick" || target === "walk" || target === "ds" || target === "graph") {
-        const box = home.querySelector({stick: ".drive-stick", walk: ".run-one", ds: ".basics-ds", graph: ".basics-graph"}[target])?.getBoundingClientRect();
+      if (target === "stick" || target === "walk" || target === "ds" || target === "graph" || target === "road") {
+        const box = home.querySelector({stick: ".drive-stick", walk: ".run-one", ds: ".basics-ds", graph: ".basics-graph", road: ".basics-road"}[target])?.getBoundingClientRect();
         if (!box?.width) return hide();
         unmark();
         appear(say);
         const frame = home.getBoundingClientRect();
+        if (target === "road") return place(box.left - frame.left + 8, box.top - frame.top - el.offsetHeight - GAP, "over");
         if (target === "graph") return place(box.left - frame.left + 8, box.bottom - frame.top + GAP, "under");
         if (target === "ds" || home.querySelector(".has-ds") && target === "stick") return place(box.left - frame.left, box.top - frame.top - el.offsetHeight - GAP, "over");       // not on top of the screen
         if (box.right - frame.left + GAP * 2 + el.offsetWidth > frame.width) return place(box.left - frame.left, box.bottom - frame.top + GAP, "under");

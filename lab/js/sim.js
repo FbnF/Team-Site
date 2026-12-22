@@ -19,17 +19,25 @@ export class Motor {
     this.brake = false; this.mode = "RUN_WITHOUT_ENCODER"; this.velTarget = null;
     this.wire = 1;                                           // 1 = red to red, -1 = leads swapped, 0 = not connected
   }
+  /** the power from `lag` seconds ago: a real robot's commands take a loop or two to reach the motor, and that's what makes a big kP shake */
+  lagged(dt) {
+    if (!this.lag) return this.power;
+    this.clock = (this.clock || 0) + dt; (this.sent ||= []).push([this.clock, this.power]);
+    while (this.sent.length > 1 && this.sent[1][0] <= this.clock - this.lag) this.sent.shift();
+    return this.sent[0][0] <= this.clock - this.lag ? this.sent[0][1] : 0;
+  }
   get ticks() { return Math.round((this.pos - this.zero) * this.dir); }
   get busy() { return this.mode === "RUN_TO_POSITION" && Math.abs(this.target - (this.pos - this.zero) * this.dir) > 10; }
   step(dt, batt) {
-    const load = this.load ? this.load(this) : 0; let u = this.power * this.dir;
+    const load = this.load ? this.load(this) : 0; let u = this.lagged(dt) * this.dir;
     if (this.mode === "STOP_AND_RESET_ENCODER") u = 0;
     if (this.mode === "RUN_TO_POSITION") { const e = this.target * this.dir + this.zero - this.pos; u = clamp(e / 250, -1, 1) * Math.abs(this.power); if (Math.abs(e) < 4) u = 0; }
     const closed = this.velTarget !== null || (this.mode !== "RUN_WITHOUT_ENCODER" && u !== 0);
     const want = this.velTarget !== null ? this.velTarget * this.dir : u * this.maxTps; let v = this.vel;
     if ((u === 0 && this.velTarget === null) || !this.wire) {                // no power: brake holds, float spins down
       if (this.brake && this.wire) { v -= v * Math.min(1, dt / (this.tau * 0.75)); if (Math.abs(v) < 8 && Math.abs(load) < 0.2) v = 0; } else {
-        const inf = Math.abs(load) > this.ks ? -(load - Math.sign(load) * this.ks) * this.maxTps : 0; v += (inf - v) * dt / this.coast; if (Math.abs(v) < 8 && !inf) v = 0;
+        const inf = Math.abs(load) > this.ks ? -(load - Math.sign(load) * this.ks) * this.maxTps : 0, rub = inf ? 0 : this.ks * this.maxTps * dt / this.coast;      // friction slows it down, and stops it once it's slow
+        v += (inf - v) * dt / this.coast; v = inf ? v : Math.sign(v) * Math.max(0, Math.abs(v) - rub); if (Math.abs(v) < 8 && !inf) v = 0;
       }
     } else if (closed) {                                     // the hub's own velocity loop: fights load and battery sag up to full power
       const top = this.maxTps * Math.max(0, batt - Math.abs(load) * 0.5), t = this.wire < 0 ? -Math.sign(want) * top : clamp(want, -top, top); v += (t - v) * dt / this.tau;

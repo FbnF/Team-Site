@@ -353,6 +353,17 @@ export function str(v, t) {
 const own = v => v instanceof JObj && !v.host && v.cls.fields ? [...v.cls.fields].filter(([, f]) => !f.st && (PRIMS.has(f.t) || f.t === "String")) : [];
 const listed = (v, t) => Array.isArray(v) && t?.endsWith("[]") ? "{" + v.map(x => listed(x, t.slice(0, -2))).join(", ") + "}"
   : own(v).length ? `${v.cls.name}{${own(v).map(([n, f]) => `${n}=${str(v.f[n], f.t)}`).join(", ")}}` : str(v, t);
+/** For the playback, when objects point to each other, like in a tree: every one made so far, which one this method is running on, and
+ *  the program's own variables. nodes: [{id, <its variables>, <where it points>: id or null}] */
+const linked = r => {
+  if (!r.rt.made) return null;
+  let main = r.t;
+  while (main?.outer) main = main.outer;
+  return {
+    nodes: r.rt.made.slice(0, 60).map(o => ({id: o.id, ...Object.fromEntries([...o.cls.fields].filter(([, f]) => !f.st).map(([n, f]) => [n, f.t === o.cls.name ? o.f[n]?.id ?? null : str(o.f[n], f.t)]))})),
+    self: r.t?.id, globals: main ? [...main.cls.fields].filter(([, f]) => !f.st && (PRIMS.has(f.t) || f.t === "String")).map(([name, f]) => ({name, kind: f.t, value: str(main.f[name], f.t)})) : []
+  };
+};
 export function jformat(fmt, args) {
   let n = 0;
   return String(fmt).replace(/%([-+0, ]*)(\d*)(?:\.(\d+))?([a-zA-Z%])/g, (all, fl, w, pr, c) => {
@@ -569,7 +580,7 @@ class Compiler {
   watch(x, kind, n, loop) {
     if (!this.tracing) return x;
     const vars = this.inside(), {from, to} = n, back = this.m.ret;
-    const note = (r, v) => { const T = r.rt.trace; if (T && T.length < MOST_TRACE) T.push({kind, from, to, ok: v, loop: loop && [loop.from, loop.to], vars: vars(r), ...(kind === "return" && v?.ret !== undefined ? {value: str(v.ret, back)} : {})}); return v; };
+    const note = (r, v) => { const T = r.rt.trace; if (T && T.length < MOST_TRACE) T.push({kind, from, to, ok: v, loop: loop && [loop.from, loop.to], vars: vars(r), ...linked(r), ...(kind === "return" && v?.ret !== undefined ? {value: str(v.ret, back)} : {})}); return v; };
     if (this.paced) return {...x, g: true, f: function* (r) {   // stop on each line for a moment before it runs
       yield* r.rt.hold({kind, from, to, vars: vars(r)});
       const v = x.g ? yield* x.f(r) : x.f(r);
@@ -582,7 +593,7 @@ class Compiler {
   inside() {
     const names = this.m.scopes.flatMap(s => [...s]), fields = [...this.ci.fields].filter(([, f]) => !f.st && (PRIMS.has(f.t) || f.t === "String"));
     return r => [...fields.filter(([name]) => r.t?.f && name in r.t.f).map(([name, f]) => ({name, kind: f.t, value: str(r.t.f[name], f.t)})),
-      ...names.filter(([, {slot}]) => r.l[slot] !== undefined).map(([name, {slot, t}]) => ({name, kind: t, value: listed(r.l[slot], t)}))];
+      ...names.filter(([, {slot}]) => r.l[slot] !== undefined).map(([name, {slot, t}]) => ({name, kind: t, value: listed(r.l[slot], t), ...(r.l[slot]?.id ? {id: r.l[slot].id} : {})}))];
   }
   st0(s) {
     const self = this;
@@ -878,7 +889,7 @@ class Compiler {
     return gen(m.ret, function* (r) {
       const o = obj.g ? yield* obj.f(r) : obj.f(r), av = al.g ? yield* al.f(r) : al.f(r); let t = m;
       if (!m.st && !exact && o) for (let c = o.cls; c; c = c.sup) if (c.methods.has(key)) { t = c.methods.get(key); break; }
-      if (here && r.rt.trace?.length < MOST_TRACE) r.rt.trace.push({kind: "call", from: here.from, to: here.to, name: m.name, args: av.map((a, i) => str(a, m.params[i].t)), vars: vars(r)});
+      if (here && r.rt.trace?.length < MOST_TRACE) r.rt.trace.push({kind: "call", from: here.from, to: here.to, name: m.name, args: av.map((a, i) => str(a, m.params[i].t)), vars: vars(r), ...linked(r)});
       const ln = r.rt.line, v = yield* r.rt.invoke(t, o, av); r.rt.line = ln; return v;
     });
   }
@@ -921,7 +932,7 @@ export class Runtime {
     if (!m.run) { if (m.name && m.name !== "<init>") throw new RunError("AbstractMethodError", m.name); return; }
     if (++this.depth > 400) throw new RunError("StackOverflowError", `${m.name}() kept calling itself`, "A method that calls itself needs a way to stop.");
     const l = new Array(m.n); m.slots.forEach((s, i) => { l[s] = args[i]; });
-    const r = {rt: this, t: self, l, ctx: null}, mark = m.vars && ((kind, [from, to]) => ({kind, from, to, name: m.name, given: m.params.map((p, i) => ({name: p.name, value: str(args[i], p.t)})), vars: m.vars(r)}));
+    const r = {rt: this, t: self, l, ctx: null}, mark = m.vars && ((kind, [from, to]) => ({kind, from, to, name: m.name, given: m.params.map((p, i) => ({name: p.name, value: str(args[i], p.t)})), vars: m.vars(r), ...linked(r)}));
     if (mark) yield* this.write(mark("enter", m.top));
     const x = yield* m.run.f(r); this.depth--;
     if (mark && !x) yield* this.write(mark("leave", m.end));
@@ -932,6 +943,7 @@ export class Runtime {
   *hold(e) { const until = this.host.sim.t + (this.onLine?.(e) || 0); while (this.host.sim.t < until && !this.host.stopping) yield; }
   *make(ci, outer, args, ctor) {
     const o = new JObj(ci, outer); for (let s = ci; s; s = s.sup) if (s.libSup) o.host = this.host;
+    if (this.trace && [...ci.fields.values()].some(f => !f.st && f.t === ci.name)) { (this.made ||= []).push(o); o.id = this.made.length; }
     yield* this.initObj(ci, o, ci, ctor, args); return o;
   }
   *initObj(ci, o, top, ctor, args) {
