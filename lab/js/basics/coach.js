@@ -178,9 +178,12 @@ export function explain({message, hint}, n, lines) {
   const at = (row, say) => `Line ${row}: ${say}${/[.:";]$/.test(say) ? "" : "."}`;
   if (count("}") !== count("{")) return count("}") > count("{") ? "There's an extra } in your code. Every } needs its own {." : "There's a } missing. Every { needs a } after it.";
   if (/lossy conversion from \w+ to int/.test(message)) return at(n, 'This number has a decimal point, but an int has to be a whole number. Java calls this a "lossy conversion"');
+  if (/lossy conversion from int to Double|int cannot be converted to Double/.test(message)) return at(n, "A Double needs a decimal point, like 1.0 instead of 1");
   if (/lossy conversion from double to float/.test(message)) return at(n, "A float needs an f after the number, like 1.0f");
   if (/by zero/.test(message)) return at(n, "You can't divide a whole number by 0. Not even Java can");
-  const empty = message.match(/NullPointerException: (\w+) is null/)?.[1];
+  const empty = message.match(/NullPointerException: ([\w.]+) is null/)?.[1];
+  if (empty && new RegExp(`\\b${empty}\\s*=\\s*\\w+\\s*\\.\\s*(left|right)\\b`).test(code)) return at(n, `${empty} is null, so there's no pile there to look at`);
+  if (/(^|\.)(left|right)$/.test(empty || "")) return at(n, `${empty} is null, so there's no pile there yet`);
   if (empty) return at(n, `${empty} is null, so there's nothing in it to use. Put something in it with new first`);
   const unset = message.match(/variable (\w+) might not have been initialized/)?.[1];
   if (unset) { const kind = code.match(new RegExp(`\\b([A-Z]\\w*)\\s+${unset}\\s*;`))?.[1]; return at(n, `${unset} doesn't have anything in it yet${kind ? `. Make one with new: ${kind} ${unset} = new ${kind}();` : ""}`); }
@@ -207,7 +210,7 @@ export function explain({message, hint}, n, lines) {
   if (/<identifier> expected/.test(message) && !/\bvoid\b/.test(text)) return at(n, "This line isn't inside a method, so Java doesn't know when to run it. Move it between the { and } of runOpMode");
   if (/not a statement/.test(message) && /^\s*\w+\s*;/.test(text)) return at(n, "To run a method, it needs ( ) after its name");
   if (/theOpMode/.test(message) && /cannot find/.test(message)) return "Java starts at runOpMode, so your code needs one. Put it back, or press Start over.";
-  if (/kept calling itself/.test(message)) return at(n, `${message.match(/(\w+)\(\)/)?.[1]} calls itself, so it never finishes. Take that call out of the method`);
+  if (/kept calling itself|StackOverflowError/.test(message)) { const name = message.match(/(\w+)\(\) kept/)?.[1] || text.match(/\b(\w+)\s*\(/)?.[1] || "This method"; return at(n, `${name} calls itself, and it never stops, so Java ran out of room. Take that call out, or make each call get closer to where it stops`); }
   if (/missing return statement/.test(message)) { const [, name, kind] = hint?.match(/^(\w+)\(\) promises to return an? (\w+)/) || []; return `${name} says ${kind}, so it has to return ${/^[aeiou]/.test(kind) ? "an" : "a"} ${kind}. If it has nothing to give back, it should say void.`.replace("theOpMode", "runOpMode"); }
   if (/unexpected return value/.test(message)) return at(n, "This method says void, so it can't return anything");
   if (/void' type not allowed/.test(message)) return at(n, "That method says void, so it doesn't give anything back to store");

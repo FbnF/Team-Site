@@ -64,18 +64,35 @@ export function about(e, source) {
 
 /** What one piece did, in words. before: the variables just before it. first: is this the first time the loop is checked? */
 export function describe(e, source, before = [], first = true) {
+  if (e.say) return e.say;
   const code = source.slice(e.from, e.to), was = Object.fromEntries(before.map(v => [v.name, v.value])), now = Object.fromEntries(e.vars.map(v => [v.name, v.value]));
+  if (e.tree && e.kind === "if") {                            // is there a pile on that side?
+    const [, side, op] = code.match(/^(left|right)\s*(==|!=)\s*null$/) || [];
+    if (side) return `${e.ok === (op === "==") ? `There's no pile on the ${side}` : `There's a pile on the ${side}`}, so it ${e.ok ? "runs" : "skips"} the part inside.`;
+  }
   if (e.kind === "check" || e.kind === "if") {
-    const filled = code.replace(/\b(\w+)\s*\.\s*length\b/g, (all, w) => /^\{/.test(now[w] || "") ? String(count(now[w])) : all).replace(/"[^"]*"|\b[A-Za-z_]\w*\b(?!\s*\()/g, w => Object.hasOwn(now, w) ? now[w] : w);
+    const item = (w, k) => { const list = /^\{.*\}$/.test(now[w] || "") ? now[w].slice(1, -1).split(", ") : null, at = /^\d+$/.test(k) ? +k : +now[k]; return list && Number.isInteger(at) && at >= 0 && at < list.length ? list[at] : null; };
+    const filled = code.replace(/\b(\w+)\s*\[\s*(\w+)\s*\]/g, (all, w, k) => item(w, k) ?? all).replace(/\b(\w+)\s*\.\s*(\w+)\b(?!\s*\()/g, (all, w, f) => fields(now[w])?.[f] ?? all).replace(/\b(\w+)\s*\.\s*length\b/g, (all, w) => /^\{/.test(now[w] || "") ? String(count(now[w])) : all).replace(/"[^"]*"|\b[A-Za-z_]\w*\b(?!\s*\()/g, w => Object.hasOwn(now, w) && !fields(now[w]) ? now[w] : w);
     const said = filled === code ? `This is always ${e.ok}` : `${filled} is ${e.ok}`;
     if (e.kind === "if") return `${said}, so it ${e.ok ? "runs" : "skips"} the part inside.`;
     return `${said}, so ${e.ok ? first ? "it goes in the loop." : "it goes around again." : first ? "it never goes in the loop." : "the loop stops."}`;
   }
   if (e.kind === "call") return `This calls ${e.name}${e.args.length ? ` with ${e.args.join(" and ")}` : ""}, so Java jumps down to it.`;
+  const pile = e.tree && e.nodes?.find(n => n.id === e.self)?.balls;
+  if (e.kind === "enter" && pile) return `Java goes into ${e.name} for the pile with ${pile}. In here, balls is ${pile}${e.given.map(g => ` and ${g.name} is ${g.value}`).join("")}.`;
+  if (e.kind === "leave" && pile) return `That's the end of ${e.name} for the pile with ${pile}, so Java goes back to the line that called it.`;
   if (e.kind === "enter" && e.owner) { const f = Object.keys(fields(e.owner.value) || {}); return `Java goes into ${e.name} for ${e.owner.name}.${f.length ? ` In here, ${f.map(k => `${k} means ${e.owner.name}.${k}`).join(", and ")}.` : ""}`; }
   if (e.kind === "enter") return isMain(e) ? "Java starts here, at runOpMode." : `Java goes into ${e.name}.${e.given.length ? ` In here, ${e.given.map(g => `${g.name} is ${g.value}`).join(" and ")}.` : ""}`;
   if (e.kind === "leave") return isMain(e) ? "That's the end of runOpMode, so the program is done." : `That's the end of ${e.name}, so Java goes back to the line that called it.`;
   if (e.kind === "return") return e.value === undefined ? "return gets out of the method." : `This sends ${e.value} back to the line that called it.`;
+  if (e.tree && (e.kind === "local" || e.kind === "expr")) {
+    const [, to] = code.match(/^(?:Pile\s+)?(at)\s*=/) || [], [, spot, n] = code.match(/^(?:Pile\s+)?([\w.]+)\s*=\s*new\s+Pile\s*\(\s*(\w+)\s*\)/) || [];
+    if (to) return fields(now.at) ? `at ${e.kind === "local" ? "starts at" : "moves to"} the pile with ${fields(now.at).balls}.` : "at is null. There's no pile there.";
+    const [, ran] = code.match(/^\w+\s*\.\s*(\w+)\s*\([^;]*\)\s*;?$/) || [];
+    if (ran) return `${ran} is done, so Java is back here, ready for the next line.`;
+    if (/^sign\s*=/.test(code)) return `Now the sign says ${e.seen.find(v => v.name === "sign")?.value.trim() || "nothing"}.`;
+    if (spot) return `This makes a pile with ${now[n] ?? n} and stores it in ${spot}${pile ? ` of the pile with ${pile}` : ""}.`;
+  }
   const [, who, did] = code.match(/^(\w+)\s*\.\s*(\w+)\s*\([^;]*\)\s*;?$/) || [];
   if (did && e.kind === "expr" && fields(now[who])) return `${did} is done, so Java is back here. Now ${who} has ${said(now[who])}.`;
   const done = code.match(/^(\w+)\s*\([^;]*\)\s*;?$/)?.[1];
@@ -118,7 +135,7 @@ export function pace(i, count, endless) {
 export function follow(events, source) {
   const back = callers();
   for (const e of events) e.back = back(e);
-  inObjects(events, source);
+  if (!events.some(e => e.tree)) inObjects(events, source);      // tree.js already worked it out
   return events;
 }
 /** Inside a method called on an object, like b.add(), Java only sees that object's own variables. So the picture keeps showing
@@ -154,7 +171,7 @@ export function createPlayer(cm, bar, offset) {
     if (cm.getValue() === source && to <= source.length) mark = cm.markText(cm.posFromIndex(from), cm.posFromIndex(to), {className});
   }
   function show() {
-    const e = events[i], fast = auto && pace(i, events.length, endless) < 0.5;
+    const e = events[i], fast = auto && !!around[i].loop && speed(i) < 0.5;
     if (fast) {                                              // too quick to follow each line, so light up the whole loop
       const loop = around[i].loop;
       if (loop && !(mark && mark.whole === loop.join())) { light(loop, "running-all"); if (mark) mark.whole = loop.join(); }
@@ -178,6 +195,8 @@ export function createPlayer(cm, bar, offset) {
     }
     note.textContent = endless ? "It would keep going forever." : calls.length ? `Done.${one && !cut ? ` ${calls[0].name} ran ${times(calls.length)}.` : ""}` : !loops.size ? events.some(e => e.ok === false) ? "Done. It skipped the part inside." : "Done. Each line only ran once." : loops.size > 1 || cut ? "Done." : n ? `Done. The loop went around ${times(n)}.` : "Done. The loop never ran.";
   }
+  /** a long loop speeds up, but calls that aren't in a loop, like recursion, stay slow enough to follow, unless there are hundreds */
+  const speed = k => around[k]?.loop || events.length > 120 ? pace(k, events.length, endless) : Math.max(0.7, pace(k, events.length, endless));
   function next() { if (i + 1 >= events.length) { seen = true; return finish(); } i++; show(); }
   function rewind(on) { i = -1; clock = 0.4; ended = !events.length; auto = on; clear(); note.textContent = ""; label(); }
   const watching = () => !ended && auto && !(endless && i > SLOW + 36);
@@ -201,7 +220,7 @@ export function createPlayer(cm, bar, offset) {
     stop() { ended = true; clear(); note.textContent = ""; label(); },
     tick(dt) {
       if (ended || !auto) return;
-      for (clock -= dt; clock <= 0 && !ended; clock += pace(i, events.length, endless)) next();
+      for (clock -= dt; clock <= 0 && !ended; clock += speed(i)) next();
       label();
     },
     get endless() { return endless; },
@@ -215,11 +234,31 @@ export function createPlayer(cm, bar, offset) {
       const sets = new RegExp(`^(?:\\+\\+|--)?\\s*${name}\\b`);
       return events.slice(0, ended ? undefined : i + 1).filter((e, k) => e.kind === "expr" && around[k].n && sets.test(source.slice(e.from, e.to))).map(e => e.vars.find(v => v.name === name)?.value).filter(v => v !== undefined);
     },
+    /** Every call to a method so far, for the picture: [{name, args, parent, state, value}]. state is running, waiting (for a
+     *  call it made), done, or stopped (when there's an error). Null if nothing was called. */
+    calls() {
+      const nodes = [], stack = [];
+      for (const e of events.slice(0, ended ? undefined : i + 1)) {
+        if (e.kind === "enter" && !isMain(e)) {
+          if (stack.length) stack.at(-1).state = "waiting";
+          const node = {name: e.name, args: e.given.map(g => g.value).join(", "), parent: stack.at(-1)?.id ?? -1, state: "running", id: nodes.length};
+          nodes.push(node);
+          stack.push(node);
+        } else if ((e.kind === "return" || e.kind === "leave" && !isMain(e)) && stack.length) {
+          const node = stack.pop();
+          node.state = "done";
+          if (e.value !== undefined) node.value = e.value;
+          if (stack.length) stack.at(-1).state = "running";
+        }
+      }
+      if (ended && crashed && stack.length) stack.at(-1).state = "stopped";       // the rest are still waiting for it
+      return nodes.length ? nodes : null;
+    },
     /** the variables at this moment, or null when it's done */
     view() {
       if (ended && !endless) return null;
       const vars = events[i]?.seen || events[i]?.vars || [];
-      return {boxes: vars, values: Object.fromEntries(vars.map(v => [v.name, v.value]))};
+      return {boxes: vars, values: Object.fromEntries(vars.map(v => [v.name, v.value])), ...(events[i]?.tree ? {tree: events[i].tree} : {})};
     }
   };
 }

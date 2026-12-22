@@ -62,6 +62,8 @@
 .CodeMirror-hints.darcula li.CodeMirror-hint.note { background: none !important; color: #d5dade !important; font-family: inherit; }
 
 .basics-stage { grid-area: 1 / 2 / 3 / 3; position: relative; overflow: hidden; }
+/* beside long code the scene would get as tall as the code, so it stays one screen high and keeps in view while the code scrolls past */
+@media (min-width: 821px) { .basics-stage { position: sticky; top: 0; align-self: start; height: 100%; max-height: 100vh; } }
 .basics-motors { background: #cfc8bd; }
 
 /* each lesson is followed by why it matters */
@@ -110,6 +112,51 @@
 .pic-rounds span { min-width: 2.1rem; padding: .2rem .4rem; border: 2px solid #05414d; background: #fff; text-align: center; font: 700 1rem Menlo, Consolas, monospace; }
 .pic-rounds .empty { border-style: dashed; color: #55626a; }
 .pic.just-boxes .pic-scene { display: none; }
+/* every call to a method, for recursion */
+.pic.with-calls .pic-scene { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.pic-calls { grid-area: 1 / 1; align-self: start; width: 100%; height: min(calc(var(--tall) * 4rem), 22rem); padding: 1rem 0 1rem 1.2rem; overflow: visible; }
+.pic-calls[hidden] { display: none; }
+.pic.with-calls .pic-table { grid-area: 1 / 2; }
+.pic-calls line { stroke: #d9ecea; stroke-width: 2; }
+.pic-calls rect { fill: #17929b; stroke: #d9ecea; stroke-width: 1.5; }
+.pic-calls text { font: 600 15px Menlo, Consolas, monospace; text-anchor: middle; fill: #fff; }
+.pic-calls text.gave { text-anchor: start; fill: #ffd34d; }
+.pic-calls .waiting rect { fill: #05414d; stroke-dasharray: 5 4; }
+.pic-calls .running rect { fill: #ffd34d; stroke: #ffd34d; }
+.pic-calls .running text:not(.gave) { fill: #1b1c1e; }
+/* search trees */
+.pic-tree { width: 100%; height: min(calc(var(--tall) * 5rem), 24rem); padding: 1.2rem .6rem; }
+.pic-tree[hidden] { display: none; }
+.pic-name:not([hidden]) ~ .pic-tree { height: min(calc(var(--tall) * 5rem + 4rem), 28rem); padding-top: 5.2rem; }
+.pic-tree line { stroke: #d9ecea; stroke-width: 2.5; }
+.pic-tree circle { fill: #f2f7f6; stroke: #05414d; stroke-width: 2; }
+.pic-tree text { font: 700 17px Menlo, Consolas, monospace; text-anchor: middle; fill: #1b1c1e; }
+.pic-tree .here circle { fill: #ffd34d; stroke: #fff; stroke-width: 4; }
+.pic-tree g.skip circle { fill: #7b9a96; stroke: #5d8580; }
+.pic-tree g.skip text { fill: #3f5f5b; }
+.pic-tree line.skip { opacity: .4; }
+.pic-tree .new circle { animation: new-pile .5s ease-out; }
+@keyframes new-pile { from { r: 4px; } }
+/* queues and stacks */
+.pic-queues { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 1.5rem 3rem; width: 100%; padding: 1.5rem 1rem; }
+.pic-queues[hidden] { display: none; }
+.pic-queues > div { display: grid; justify-items: center; gap: .4rem; color: #fff; }
+.pic-queues b { font: 600 1rem Menlo, Consolas, monospace; }
+.pic-queues .end { font: italic .85rem Menlo, Consolas, monospace; color: #d9ecea; }
+.pic-queues .queue { grid-template-columns: auto auto auto; align-items: center; column-gap: .6rem; }
+.pic-queues .queue > b { grid-column: 1 / -1; }
+.pic-queues .slots { display: flex; gap: .4rem; min-height: 4.6rem; padding: .4rem .6rem; border: 3px solid #d9ecea; border-radius: 2.4rem; background: #ffffff1a; }
+.pic-queues .queue .end:first-of-type::after { content: " →"; }
+.pic-queues .queue .end:last-of-type::before { content: "→ "; }
+.pic-queues .stack .slots { flex-direction: column; min-width: 4.6rem; border-radius: 0 0 1rem 1rem; border-top: 0; }
+.pic-queues .slot { display: grid; justify-items: center; width: 3.4rem; }
+.pic-queues .slot .pic-ball { width: 2.8rem; }
+.pic-queues .slot small { max-width: 3.4rem; overflow: hidden; text-overflow: ellipsis; font: .7rem Menlo, Consolas, monospace; white-space: nowrap; color: #d9ecea; }
+.pic-queues .slot.next small { color: #ffd34d; font-weight: 700; }
+.pic-queues .nothing { align-self: center; padding: 0 1rem; font: italic .85rem Menlo, Consolas, monospace; color: #d9ecea; }
+.pic-calls line.gap { stroke-dasharray: 2 4; }
+.pic-calls text.more { fill: #d9ecea; font-weight: 400; text-anchor: start; }
+.pic-calls .stopped rect { fill: #8c2f2b; stroke: #8c2f2b; }
 .pic.just-boxes .pic-boxes { flex: 1; flex-direction: column; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 1.6rem; }
 .pic.just-boxes .pic-boxes li { min-width: 11rem; }
 .pic.just-boxes .pic-boxes span { font-size: 1.6rem; }
@@ -147,6 +194,9 @@ canvas.pic-juggler:not(#x) { position: absolute; inset: 0; width: 100% !importan
 .pile-balls .pic-ball.leave { animation: ball-leave .3s ease-in forwards; }
 @keyframes ball-drop { from { transform: translateY(-9rem); opacity: 0; } 30% { opacity: 1; } }
 @keyframes ball-leave { to { transform: translateY(-1.5rem) scale(.3); opacity: 0; } }
+.pile.looking small { background: #ffd34d; color: #1b1c1e; }
+.pile.looking .pile-balls { filter: drop-shadow(0 0 .5rem #ffd34d); }
+.pile.skip { opacity: .35; filter: grayscale(1); transition: opacity .3s, filter .3s; }
 .pile.changed small, .cells i.changed, .pic-boxes li.changed span { animation: changed 1.6s ease-out; }
 @keyframes changed { 0%, 55% { background: #ffd34d; color: #05414d; } }
 .pic-boxes li:is(.array, .object) span.cells { display: flex; justify-content: center; gap: 0; padding: .35rem .6rem 1.35rem; }
@@ -166,17 +216,40 @@ canvas.pic-juggler:not(#x) { position: absolute; inset: 0; width: 100% !importan
 .drive-stick:active { cursor: grabbing; }
 .drive-stick span { position: absolute; inset: 18px; border-radius: 50%; background: radial-gradient(circle, #25282d 0 45%, #4a4f57 48% 100%); pointer-events: none; }
 /* the Driver Station under the motors, for telemetry */
-.basics-ds { position: absolute; left: 1.4rem; right: 1.4rem; bottom: 1.2rem; z-index: 1; height: 7.8rem; border: 6px solid #17181a; border-radius: 10px; background: #3a0708; color: #fff; font-family: Roboto, "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
+.basics-ds { position: absolute; left: 1.4rem; right: 1.4rem; bottom: 1.2rem; z-index: 1; min-height: 7.8rem; border: 6px solid #17181a; border-radius: 10px; background: #3a0708; color: #fff; font-family: Roboto, "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
 .basics-ds[hidden], .has-ds .basics-rpm { display: none; }
 .basics-ds p { display: flex; align-items: center; gap: .6rem; height: 28px; margin: 0; background: #6b1b1c; font-size: .85rem; white-space: nowrap; }
 .basics-ds b { align-self: stretch; display: flex; align-items: center; padding: 0 1.8rem 0 .8rem; font-weight: 500; background: linear-gradient(90deg, #3fae2a, #2f7d22); clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
-.basics-ds pre { height: calc(100% - 28px); margin: 0; padding: .5rem .8rem; overflow: auto; font: 1.15rem/1.45 Roboto, "Helvetica Neue", Arial, sans-serif; color: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }
+.basics-ds pre { max-height: 8.5rem; margin: 0; padding: .5rem .8rem; overflow: auto; font: 1.15rem/1.45 Roboto, "Helvetica Neue", Arial, sans-serif; color: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }
 .basics-stage:has(.drive-stick:not([hidden])) .basics-ds { left: 8.6rem; }
 .drive-stick[hidden] { display: none; }
 .has-ds .drive-stick { bottom: 2.6rem; }
 /* a graph over the motors, for PIDF */
-.basics-graph { position: absolute; left: 1.4rem; right: 1.4rem; top: 1.2rem; z-index: 1; height: 11rem; margin: 0; padding: .4rem .6rem .3rem; background: #fff; box-shadow: 0 3px 10px rgba(0, 0, 0, .2); }
-.basics-graph canvas:not(#x) { position: static; display: block; width: 100% !important; height: calc(100% - 1.6rem) !important; }
+/* the wheel motor1 drives, on the floor tiles, with a flag at the target. With it, the graph, the wheel and the Driver Station stack up and the 3D motor steps aside. */
+.basics-motors.has-road { display: flex; flex-direction: column; gap: 1rem; padding: 1.2rem 1.4rem; }
+.has-road > canvas:not(#x), .has-road .basics-tag, .has-road .basics-rpm { display: none !important; }
+.has-road .basics-graph, .has-road .basics-ds { position: relative; inset: auto; flex: none; }
+.has-road .basics-graph { order: 1; } .has-road .basics-road { order: 2; } .has-road .basics-ds { order: 3; margin: auto 0 0; }
+.basics-stage.has-road:has(.drive-stick:not([hidden])) .basics-ds { left: auto; margin-left: 7.4rem; }
+.basics-road { position: relative; flex: 1 0 10rem; max-height: 14rem; background: #fff; box-shadow: 0 3px 10px rgba(0, 0, 0, .2); }
+.basics-road > p { position: absolute; left: .7rem; top: .4rem; margin: 0; font: .78rem Menlo, Consolas, monospace; color: #4b5563; }
+.basics-road .lane, .basics-road .tiles, .basics-road .ruler { position: absolute; left: 2.4rem; right: 2.4rem; }
+.basics-road .lane { bottom: 2.6rem; height: 6.6rem; }
+.basics-road .wheel { position: absolute; bottom: 0; width: 4.2rem; height: 4.2rem; transform: translateX(-50%); filter: drop-shadow(0 .2rem .25rem rgba(0, 0, 0, .3)); }
+.basics-road .flag { position: absolute; bottom: 0; width: 0; height: 5.4rem; border-left: 2px solid #1b1c1e; }
+.basics-road .flag::after { content: ""; position: absolute; left: 0; top: 0; border: .55rem solid transparent; border-left: 1.1rem solid #c2410c; border-right: 0; }
+.basics-road .flag small { position: absolute; left: 1.3rem; top: .05rem; font: 600 .78rem Menlo, Consolas, monospace; color: #c2410c; white-space: nowrap; }
+.basics-road .flag[hidden], .basics-road .gap[hidden] { display: none; }
+.basics-road .gap { position: absolute; bottom: 4.7rem; height: .45rem; border: 2px solid #4b5563; border-top: 0; }
+.basics-road .gap small { position: absolute; left: 50%; top: .5rem; transform: translateX(-50%); font: .72rem Menlo, Consolas, monospace; color: #4b5563; white-space: nowrap; }
+.basics-road .tiles { bottom: 1.6rem; height: 1rem; display: flex; gap: 2px; }
+.basics-road .tiles i { flex: 1; background: #80868b; box-shadow: inset 0 2px 0 #9aa0a5; }
+.basics-road .ruler { bottom: .3rem; height: 1rem; }
+.basics-road .ruler b { position: absolute; bottom: 0; transform: translateX(-50%); font: 600 .68rem Menlo, Consolas, monospace; color: #1b1c1e; white-space: nowrap; }
+.basics-road .ruler b:last-child { transform: translateX(-85%); }
+.basics-graph { position: absolute; left: 1.4rem; right: 1.4rem; top: 1.2rem; z-index: 1; height: 16rem; margin: 0; padding: .4rem .6rem .3rem; background: #fff; box-shadow: 0 3px 10px rgba(0, 0, 0, .2); }
+.basics-graph canvas:not(#x) { position: static; display: block; width: 100% !important; height: calc(62% - 1.6rem) !important; }
+.basics-graph canvas.power:not(#x) { height: calc(38% - 1.6rem) !important; }
 .basics-graph figcaption { display: flex; gap: .4rem; height: 1.6rem; }
 .basics-graph .key { border: 1px solid #d5dcdd; background: #fff; border-radius: 6px; font-size: .8rem; padding: .1rem .5rem; cursor: pointer; color: #1b1c1e; }
 .basics-graph .key i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--c); margin-right: .3rem; }
@@ -215,13 +288,17 @@ canvas.pic-juggler:not(#x) { position: absolute; inset: 0; width: 100% !importan
   .basics-rpm { right: .6rem; top: auto; bottom: .6rem; grid-auto-flow: column; }
   .drive-stick { left: .8rem; bottom: 1.5rem; }
   .basics-motors.has-ds { height: 450px; }
-  .basics-ds { left: .6rem; right: .6rem; bottom: .8rem; height: 6.6rem; }
+  .basics-ds { left: .6rem; right: .6rem; bottom: .8rem; min-height: 6.6rem; }
+  .basics-ds pre { font-size: 1rem; }
   .basics-ds p { font-size: .75rem; }
   .basics-ds b { padding: 0 1.4rem 0 .6rem; }
   .basics-stage:has(.drive-stick:not([hidden])) .basics-ds { left: 7.4rem; }
   .has-ds .drive-stick { bottom: 1.2rem; }
-  .basics-motors:has(.basics-graph) { height: 560px; }
-  .basics-graph { left: .6rem; right: .6rem; top: .6rem; height: 10rem; }
+  .basics-motors:has(.basics-graph) { height: auto; }
+  .basics-motors.has-road { padding: .6rem; gap: .6rem; }
+  .basics-road { flex-basis: 10.5rem; }
+  .basics-road .lane, .basics-road .tiles, .basics-road .ruler { left: 2.2rem; right: 1.4rem; }
+  .basics-graph { left: .6rem; right: .6rem; top: .6rem; height: 15rem; }
   .pic-scene { min-height: 200px; }
   .pic-ball { width: calc(3.4rem * var(--size)); }
   .pic-boxes { gap: .5rem; min-height: 7.4rem; padding: .8rem; }
@@ -266,4 +343,4 @@ canvas.pic-juggler:not(#x) { position: absolute; inset: 0; width: 100% !importan
   .part-cards .up-next b, .part-cards .up-next a:hover b { font-size: 1.6rem; }
   .part-cards .up-next span { font-size: 1rem; }
 }
-@media (prefers-reduced-motion: reduce) { .part-cards img, .pic-ball, .pic-scene::after, .pic-light i, .pic-roll .wheel { transition: none; } .pile-balls .pic-ball.drop, .pile-balls .pic-ball.leave { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .part-cards img, .pic-ball, .pic-scene::after, .pic-light i, .pic-roll .wheel { transition: none; } .pic-tree .new circle { animation: none; } .pile-balls .pic-ball.drop, .pile-balls .pic-ball.leave { animation: none; } }

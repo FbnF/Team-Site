@@ -6,7 +6,7 @@ import {SCENE} from "./variables.js";
 import {TPR} from "../sim.js";
 
 /** a motor with a robot on it: slow to speed up and slow down, and it needs 0.1 power to start moving at all */
-export const HEAVY = {...SCENE, motor: {tau: 0.4, ks: 0.1}};
+export const HEAVY = {...SCENE, motor: {tau: 0.4, ks: 0.1, lag: 0.05}};      // heavy, and its commands land 0.05 s late, like a real robot's
 const INCHES = Math.PI * 3.78 / TPR;
 const plain = code => code.replace(/\/\/.*/g, "");
 const value = (code, name) => { const m = plain(code).match(new RegExp(`\\bdouble\\s+${name}\\s*=\\s*(-?[\\d.]+)\\s*;`)); return m ? +m[1] : NaN; };
@@ -30,6 +30,7 @@ ${has("I") ? "    sum = sum + error * dt;\n" : ""}    double change = (error - l
 ` : ""}    double power = ${math};
     motor1.setPower(power);
 
+    telemetry.addData("Inches", "%.1f", inches);
     telemetry.addData("Error", "%.1f", error);
     telemetry.addData("Power", "%.2f", power);
     telemetry.update();
@@ -57,6 +58,7 @@ const LINES = [
   line(["double ", ""], ["power", "How hard to push this time around the loop."], [" = ", ""], ["kP * error", "The PIDF math. Each part is a k number times something.", /[^;]+/], [END, ""]),
   line(["Math.signum(error)", "1 if error is positive, -1 if it's negative, 0 if it's exactly 0."]),
   line(["motor1", ""], [".setPower(", "Anything over 1 is the same as 1."], ["power", ""], [");", ""]),
+  line(["telemetry", "Sends things to the Driver Station."], [".addData(", ""], ['"Inches"', "The label. The graph draws this one too.", /"Inches"/], [", ", ""], ['"%.1f"', "Shows it with 1 digit after the decimal point.", /"%\.1f"/], [", ", ""], ["inches", "How far the motor has gone.", /\w+/], [");", ""]),
   line(["telemetry", "Sends things to the Driver Station."], [".addData(", ""], ['"Power"', "The label.", /"[^"]*"/], [", ", ""], ['"%.2f"', "Shows it with 2 digits after the decimal point.", /"%\.\df"/], [", ", ""], ["power", "What to show.", /\w+/], [");", ""]),
   UPDATE
 ];
@@ -96,10 +98,10 @@ const TARGET = /\bdouble\s+target\s*=\s*(-?[\d.]+)/, K = name => new RegExp(`\\b
 const steps = [
   {
     title: "Slow down as you get close", start: pidf({kP: 0.03}), noStick: true, lines: LINES,
-    text: "Last time, the motor went at 0.5 the whole way, then stopped hard, so it went past. Now pretend this motor drives a whole robot. A robot is heavy, so it takes a while to speed up and slow down. This code slows down by itself. <code>error</code> is how far it still has to go, and the power is <code>kP * error</code>:" +
+    text: "Last time, the motor went at 0.5 the whole way, then stopped hard, so it went past. Now motor1 turns a wheel on the floor tiles, and the flag is where it should stop. <code>target</code> is the flag, 48 inches away, and <code>inches</code> is where the wheel is. Pretend the wheel is on a whole robot. A robot is heavy, so it takes a while to speed up and slow down. This code slows down by itself. <code>error</code> is how far it still has to go: the gap between the wheel and the flag. The power is <code>kP * error</code>:" +
       "<span class=\"math\"><span>48 inches left</span><b>0.03 × 48 = 1.44</b><span>full speed</span><span>20 inches left</span><b>0.03 × 20 = 0.6</b><span>slower</span><span>5 inches left</span><b>0.03 × 5 = 0.15</b><span>slow</span></span>" +
-      "Watch the graph. Then change <code>target</code> to 24.",
-    point: (now, ok) => ok ? ["graph", "Watch it slow down"] : [TARGET, "Change this to 24"],
+      "Watch the wheel roll to the flag. The graph draws the same thing over time: the green line is where the wheel is, and the red line is the flag. Then change <code>target</code> to 24.",
+    point: (now, ok) => ok ? ["road", "Watch it slow down"] : [TARGET, "Change this to 24"],
     done: now => { const m = !now.error && motion(now.code); return target(now.code) === 24 && near(value(now.code, "kP"), 0.03) && !!m && Math.abs(m.end - 24) < 1.5; },
     oops: now => {
       const m = !now.error && motion(now.code);
@@ -111,8 +113,8 @@ const steps = [
   },
   {
     title: "It stops short", start: pidf({kP: 0.02, kF: 0}), noStick: true, lines: LINES,
-    text: "Someone made <code>kP</code> smaller, 0.02, to be gentle. Watch it stop about 3 inches short. Power on the Driver Station is 0.06, because 0.02 × 3.2 = 0.064. This robot needs at least 0.1 just to start moving, so it's stuck. That's what F is for. F is power you already know it needs. <code>Math.signum(error)</code> is 1 when it still has to go forward and -1 when it went past, so <code>kF * Math.signum(error)</code> is always a little push the right way. Change <code>kF</code> to 0.1.",
-    point: (now, ok) => ok ? ["graph", "Now it gets there"] : [K("kF"), "Change this to 0.1"],
+    text: "Someone made <code>kP</code> smaller, 0.02, to be gentle. Watch it stop about 2 inches short. Power on the Driver Station is 0.05, because 0.02 × 2.3 = 0.046. This robot needs at least 0.1 just to start moving, so it's stuck. That's what F is for. F is power you already know it needs. <code>Math.signum(error)</code> is 1 when it still has to go forward and -1 when it went past, so <code>kF * Math.signum(error)</code> is always a little push the right way. Change <code>kF</code> to 0.1.",
+    point: (now, ok) => ok ? ["road", "Now it gets there"] : [K("kF"), "Change this to 0.1"],
     done: now => { const m = !now.error && motion(now.code); return near(value(now.code, "kP"), 0.02) && value(now.code, "kF") > 0 && on(m, target(now.code)); },
     oops: now => {
       const m = !now.error && motion(now.code), kF = value(now.code, "kF");
@@ -123,12 +125,12 @@ const steps = [
       if (!m.still) return "Now it never sits still. <code>kF</code> is so big it keeps pushing past and back. Try 0.1.";
       return m.end < target(now.code) ? `It still stops short, at ${m.end.toFixed(1)}. The push has to be enough to get it moving: 0.1 or more.` : `It stops at ${m.end.toFixed(1)}, past the target. Try 0.1.`;
     },
-    end: "Now it gets there. Near the end, power is 0.02 × error + 0.1, so it's always just over 0.1, enough to keep moving. On a lift or an arm, kF is what holds it up against gravity. But it's slow. It takes almost 3 seconds."
+    end: "Now it gets there. Near the end, power is 0.02 × error + 0.1, so it's always just over 0.1, enough to keep moving. On the Power graph, it never fades to 0: there's always about 0.1 left, pushing it the right way. On a lift or an arm, kF is what holds it up against gravity. But it's slow. It takes about 3 seconds."
   },
   {
     title: "Faster, but it goes past", start: pidf({kP: 0.02, kF: 0.1}), noStick: true, lines: LINES,
-    text: "To make it faster, push harder for each inch it has to go. Change <code>kP</code> to 0.3 and watch the graph.",
-    point: (now, ok) => ok ? ["graph", "It goes past, then back"] : [K("kP"), "Change this to 0.3"],
+    text: "To make it faster, push harder for each inch it has to go. Change <code>kP</code> to 0.3 and watch the wheel.",
+    point: (now, ok) => ok ? ["road", "It goes past, then back"] : [K("kP"), "Change this to 0.3"],
     done: now => { const m = !now.error && motion(now.code); return value(now.code, "kP") >= 0.1 && near(value(now.code, "kF"), 0.1) && !!m && m.max > target(now.code) + 1.5; },
     oops: now => {
       const m = !now.error && motion(now.code), kP = value(now.code, "kP");
@@ -136,12 +138,12 @@ const steps = [
       if (!near(value(now.code, "kF"), 0.1)) return "Leave <code>kF</code> at 0.1.";
       return broken(now.code, m) || !(kP >= 0.1) && "Make <code>kP</code> bigger, like 0.3.";
     },
-    end: now => { const kP = value(now.code, "kP"); return `It's faster, but now it goes past and comes back. Here's why. Power is ${kP} × error, and anything over 1 is just full speed. ${kP} × ${n2(1 / kP)} = 1, so it goes full speed until it's only ${n2(1 / kP)} inches away. A heavy robot going that fast can't stop in ${n2(1 / kP)} inches. It needs to start braking before it gets there.`; }
+    end: now => { const kP = value(now.code, "kP"); return `It's faster, but now it goes past, comes back, goes past again, and keeps shaking around the flag. Here's why. Power is ${kP} × error, and anything over 1 is just full speed. ${kP} × ${n2(1 / kP)} = 1, so it goes full speed until it's only ${n2(1 / kP)} inches away. A heavy robot going that fast can't stop in ${n2(1 / kP)} inches. It needs to start braking before it gets there. And a real motor gets each new power a little late, so every time it turns around, it's already gone past again.`; }
   },
   {
     title: "Brake before you get there", start: pidf({kP: 0.3, kD: 0, kF: 0.1}), noStick: true, lines: LINES, row: 10,
     text: "That's D. <code>dt</code> is how long the last loop took, around 0.01 seconds. <code>change</code> is how much the error changed, divided by <code>dt</code>, so it's how many inches a second it's closing in. When it rushes toward the target, the error shrinks fast and <code>change</code> is a big negative number. So <code>kD * change</code> pushes back, like a brake. The faster it goes, the harder it brakes. Change <code>kD</code> to 0.06.",
-    point: (now, ok) => ok ? ["graph", "It stops right on it"] : [K("kD"), "Change this to 0.06"],
+    point: (now, ok) => ok ? ["road", "It stops right on it"] : [K("kD"), "Change this to 0.06"],
     done: now => { const m = !now.error && motion(now.code); return near(value(now.code, "kP"), 0.3) && near(value(now.code, "kF"), 0.1) && value(now.code, "kD") > 0 && on(m, target(now.code)) && m.max < target(now.code) + 0.6 && m.settle < 3; },
     oops: now => {
       const m = !now.error && motion(now.code), kD = value(now.code, "kD"), goal = target(now.code);
@@ -152,19 +154,19 @@ const steps = [
       if (m.max >= goal + 0.6) return `It still goes ${(m.max - goal).toFixed(1)} inches past. Make <code>kD</code> a little bigger.`;
       return m.settle >= 3 || !on(m, goal) ? "It brakes so hard that it crawls the rest of the way. Make <code>kD</code> smaller." : "";
     },
-    end: "It stops right on it. Here's the math about 8 inches away, closing in at about 50 inches a second: P is 0.3 × 8 = 2.4, D is 0.06 × -50 = -3, and F is 0.1. Add them up: 2.4 - 3 + 0.1 = -0.5. That's negative, so it's already braking before it gets there."
+    end: "It stops right on it. Here's the math about 10 inches away, closing in at about 58 inches a second: P is 0.3 × 10 = 3, D is 0.06 × -58 = -3.5, and F is 0.1. Add them up: 3 - 3.5 + 0.1 = -0.4. That's negative, so it's already braking before it gets there. You can see it on the Power graph: it drops below 0 before the wheel gets to the flag."
   },
   {
     title: "Adding it up", start: pidf({kP: 0.3, kI: 0, kD: 0.06, kF: 0}), noStick: true, lines: LINES, row: 13,
-    text: "F only works if you know how much push it needs. I figures that out by itself. Every time around the loop, <code>sum</code> adds up the error times <code>dt</code>. If the robot is stuck short, <code>sum</code> keeps growing, so <code>kI * sum</code> keeps pushing harder until it moves. <code>kF</code> is 0 here, so you can see I on its own. Change <code>kI</code> to 0.1 and watch the graph.",
-    point: (now, ok) => ok ? ["graph", "Way past"] : [K("kI"), "Change this to 0.1"],
+    text: "F only works if you know how much push it needs. I figures that out by itself. Every time around the loop, <code>sum</code> adds up the error times <code>dt</code>. If the robot is stuck short, <code>sum</code> keeps growing, so <code>kI * sum</code> keeps pushing harder until it moves. <code>kF</code> is 0 here, so you can see I on its own. Change <code>kI</code> to 0.1 and watch the wheel.",
+    point: (now, ok) => ok ? ["road", "Way past"] : [K("kI"), "Change this to 0.1"],
     done: now => { const m = !now.error && motion(now.code); return value(now.code, "kI") > 0 && !!m && m.max > target(now.code) + 3; },
     oops: now => {
       const m = !now.error && motion(now.code), kI = value(now.code, "kI");
       if (!m || kI === 0) return "";
       return broken(now.code, m) || (!(kI > 0) ? "Make <code>kI</code> 0.1." : "Try a bigger <code>kI</code>, like 0.1, and watch what happens.");
     },
-    end: "It went way past, and it takes forever to come back. That's called windup. <code>sum</code> was adding up the error the whole way there, when the error was big. By the time it gets to the target, <code>sum</code> is about 36, and 0.1 × 36 = 3.6. That's still full power, right where it should stop. That's why lots of FTC teams leave <code>kI</code> at 0 and use F. If you use I, only add to <code>sum</code> when it's close."
+    end: "It went way past, and it takes forever to come back. That's called windup. <code>sum</code> was adding up the error the whole way there, when the error was big. By the time it gets to the target, <code>sum</code> is about 38, and 0.1 × 38 = 3.8. That's still full power, right where it should stop. That's why lots of FTC teams leave <code>kI</code> at 0 and use F. If you use I, only add to <code>sum</code> when it's close."
   },
   {
     title: "Your turn", start: pidf({kP: 0.3, kI: 0, kD: 0.06, kF: 0.1}, 72, "0"), noStick: true, lines: LINES, row: 17,
@@ -174,7 +176,7 @@ const steps = [
       if (at < 0 || !/\bdouble\s+power\s*=\s*0\s*;/.test(plain(code))) return null;
       return [at, "Where the 0 is, type kP * error + kI * sum + kD * change + kF * Math.signum(error)"];
     },
-    point: (now, ok) => ok ? ["graph", "Right on 72"] : /\bdouble\s+power\s*=\s*0\s*;/.test(plain(now.code)) && [/\bdouble\s+power\s*=\s*(0)\s*;/, "Write the PIDF math here"],
+    point: (now, ok) => ok ? ["road", "Right on 72"] : /\bdouble\s+power\s*=\s*0\s*;/.test(plain(now.code)) && [/\bdouble\s+power\s*=\s*(0)\s*;/, "Write the PIDF math here"],
     done: now => { const m = !now.error && motion(now.code), goal = target(now.code); return goal === 72 && on(m, goal) && m.max < goal + 1 && uses(now.code, "kP", 0) && uses(now.code, "kI", 0.1) && uses(now.code, "kD", 0) && uses(now.code, "kF", 0); },
     oops: now => {
       const m = !now.error && motion(now.code);

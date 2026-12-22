@@ -5,6 +5,7 @@ import {createWorld, defaultConfig} from "../world.js";
 import {TPR} from "../sim.js";
 import {MOTORS} from "./variables.js";
 import {Plot} from "../plot.js";
+import {RHINO} from "./picture.js";
 
 const AT = [[46, 42], [46, 83]];
 // close enough to see the shafts turn, with the hub still in the picture
@@ -37,21 +38,51 @@ function joystick(el) {
 }
 
 const INCHES = Math.PI * 3.78 / TPR;
-/** A graph of how far motor1 has gone, like the one on FTC Dashboard. The dashed line, or Target if the code sends one, is where it's trying to go. */
+/** A graph of how far motor1 has gone, like the one on FTC Dashboard, and where it's trying to go. Under it, the power the motor gets:
+ *  that's where kD (braking before the flag) and kF (the little push that's always there) show up. */
 function chart(el, endless) {
-  const box = Object.assign(document.createElement("figure"), {className: "basics-graph"}), canvas = document.createElement("canvas"), legend = document.createElement("figcaption");
-  box.append(legend, canvas);
+  const box = Object.assign(document.createElement("figure"), {className: "basics-graph"}), make = () => [document.createElement("figcaption"), document.createElement("canvas")];
+  const [legend, canvas] = make(), [legend2, canvas2] = make();
+  canvas2.className = "power";
+  box.append(legend, canvas, legend2, canvas2);
   el.append(box);
   const plot = Object.assign(new Plot(canvas, legend), {empty: "How far it's gone shows up here."});
+  const power = Object.assign(new Plot(canvas2, legend2), {empty: "The power the motor gets shows up here.", fix: [-1, 1], cols: ["#4338ca"]});
   let log = [], ran = null;
   return {
-    start(session, target) { ran = session; log = []; plot.reset(["Inches", "Target"], Number.isFinite(target) ? target : undefined); },
-    frame(session) {
+    start(session) { ran = session; log = []; plot.reset(["Inches", "Target"]); plot.least = 4; power.reset(["Power"], 0); },  // at least 4 in tall, so a wobble of one encoder tick (0.02 in) looks as small as it is
+    frame(session, aim) {
       if (session !== ran) { ran = session; log = []; }       // the motors loaded after it started
-      const t = session.sim.t - session.startT, m = session.sim.motors.motor1, aim = parseFloat(session.host.screen.find(i => i.k === "Target")?.v);
-      if (session.state === "running" && (t <= 5 || endless) && m && (!log.length || t - log[log.length - 1].t >= 0.02)) log.push({t, v: {Inches: m.ticks * INCHES, ...Number.isFinite(aim) && {Target: aim}}});
+      const t = session.sim.t - session.startT, m = session.sim.motors.motor1;
+      if (session.state === "running" && (t <= 5 || endless) && m && (!log.length || t - log[log.length - 1].t >= 0.02)) log.push({t, v: {Inches: m.ticks * INCHES, ...Number.isFinite(aim) && {Target: aim}, Power: Math.max(-1, Math.min(1, m.power || 0))}});
       if (log.length > 800) log.splice(0, 100);
       plot.draw(log, Math.max(0, t - 10));                  // the last 10 seconds, if they keep driving it
+      power.draw(log, Math.max(0, t - 10));
+    }
+  };
+}
+
+/** The wheel motor1 drives, rolling on the floor tiles, and a flag where it's trying to go. The gap between them is the error. */
+const SPAN = 96, FLAG = "#c2410c";
+function road(el) {
+  const box = Object.assign(document.createElement("div"), {className: "basics-road"});
+  box.setAttribute("aria-hidden", "true");
+  box.innerHTML = `<p>motor1 turns this wheel</p><div class="lane"><span class="gap"><small></small></span><span class="flag"><small></small></span>${RHINO}</div><div class="tiles">${"<i></i>".repeat(SPAN / 24)}</div><div class="ruler">${Array.from({length: SPAN / 12 + 1}, (_, i) => `<b style="left:${i * 12 / SPAN * 100}%">${i * 12}${i === SPAN / 12 ? " in" : ""}</b>`).join("")}</div>`;
+  el.append(box);
+  const wheel = box.querySelector(".wheel"), flag = box.querySelector(".flag"), gap = box.querySelector(".gap"), x = v => `${Math.max(0, Math.min(SPAN, v)) / SPAN * 100}%`;
+  return {
+    draw(inches, target) {
+      wheel.style.left = x(inches);
+      wheel.style.transform = `translateX(-50%) rotate(${inches / (Math.PI * 3.78) * 360}deg)`;
+      flag.hidden = !Number.isFinite(target);
+      if (flag.hidden) { gap.hidden = true; return; }
+      flag.style.left = x(target);
+      flag.firstChild.textContent = `Target ${+target.toFixed(1)}`;
+      const error = target - inches, lo = Math.min(inches, target), hi = Math.max(inches, target);
+      gap.hidden = Math.abs(error) < 1;
+      gap.style.left = x(lo);
+      gap.style.width = `calc(${x(hi)} - ${x(lo)})`;
+      gap.firstChild.textContent = `error ${error.toFixed(1)}`;
     }
   };
 }
@@ -66,7 +97,9 @@ export function motorStage(el, onError, lesson) {
   el.append(...tags);
   const stick = lesson.joystick ? joystick(el) : null, ds = lesson.telemetry ? el.querySelector(".basics-ds") : null;
   if (ds) { ds.hidden = false; el.classList.add("has-ds"); }
-  const graph = lesson.graph ? chart(el, lesson.joystick) : null;
+  const graph = lesson.graph ? chart(el, lesson.joystick) : null, floor = lesson.graph ? road(el) : null;
+  if (floor) el.classList.add("has-road");
+  let fixed = NaN;                                             // the target in the code, when the code doesn't send one
   return {
     bench, world,
     open(step) {
@@ -83,7 +116,7 @@ export function motorStage(el, onError, lesson) {
       if (pad) pad.hidden = !!step.noStick;
       bench.look(n < 2 ? one : two);
     },
-    start(session, code) { world.start(session); graph?.start(session, lesson.graph(code || "")); },
+    start(session, code) { world.start(session); fixed = lesson.graph ? lesson.graph(code || "") : NaN; graph?.start(session); },
     frame(dt, session, step) {
       if (stick) Object.assign(session.host.gamepad1, stick);
       world.tick(dt, session, step);
@@ -91,7 +124,11 @@ export function motorStage(el, onError, lesson) {
         const it = bench.items.get(m), text = `${it ? Math.round(it.state.vel / TPR * 60) || 0 : 0} RPM`;
         if (rpm[i].textContent !== text) rpm[i].textContent = text;
       });
-      graph?.frame(session);
+      if (graph) {
+        const sent = parseFloat(session.host.screen.find(i => i.k === "Target")?.v), aim = Number.isFinite(sent) ? sent : fixed, m = session.sim.motors.motor1;
+        graph.frame(session, aim);
+        floor.draw(m ? m.ticks * INCHES : 0, aim);
+      }
       if (ds) {
         const text = session.host.screen.map(i => i.k == null ? i.v : `${i.k} : ${i.v}`).join("\n"), out = ds.lastElementChild;
         if (out.textContent !== text) out.textContent = text;

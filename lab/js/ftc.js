@@ -111,6 +111,16 @@ class JList {
   add(a, b) { if (b === undefined) this.items.push(a); else this.items.splice(a, 0, b); return true; } get(i) { this.chk(i); return this.items[i]; } set(i, v) { this.chk(i); const o = this.items[i]; this.items[i] = v; return o; } remove(i) { this.chk(i); return this.items.splice(i, 1)[0]; }
   size() { return this.items.length; } isEmpty() { return !this.items.length; } clear() { this.items = []; } contains(v) { return this.items.includes(v); } indexOf(v) { return this.items.indexOf(v); } toString() { return "[" + this.items.map(i => str(i)).join(", ") + "]"; }
 }
+/** a line of things for Queue and Deque: the front is items[0]. add/offer join the back; push, poll, pop and remove all use the front. */
+class JQueue {
+  constructor(type) { this.items = []; this.jtype = type; }
+  front(what) { if (!this.items.length) throw new RunError("NoSuchElementException", `${what}() on an empty ${this.jtype}`, "There's nothing in it. Check size() first, or use poll(), which gives back null instead."); return this.items[0]; }
+  add(v) { this.items.push(v); return true; } offer(v) { return this.add(v); } addLast(v) { this.items.push(v); } push(v) { this.items.unshift(v); } addFirst(v) { this.items.unshift(v); }
+  poll() { return this.items.length ? this.items.shift() : null; } pollFirst() { return this.poll(); } pollLast() { return this.items.length ? this.items.pop() : null; }
+  remove() { this.front("remove"); return this.items.shift(); } pop() { this.front("pop"); return this.items.shift(); } removeFirst() { this.front("removeFirst"); return this.items.shift(); } removeLast() { this.front("removeLast"); return this.items.pop(); }
+  peek() { return this.items.length ? this.items[0] : null; } peekFirst() { return this.peek(); } peekLast() { return this.items.length ? this.items.at(-1) : null; } element() { return this.front("element"); } getFirst() { return this.front("getFirst"); } getLast() { this.front("getLast"); return this.items.at(-1); }
+  size() { return this.items.length; } isEmpty() { return !this.items.length; } clear() { this.items = []; } contains(v) { return this.items.includes(v); } toString() { return "[" + this.items.map(i => str(i)).join(", ") + "]"; }
+}
 
 // ------------------------------------------------------------------ RoadRunner 1.0
 export class Vector2d { constructor(x, y) { this.x = x; this.y = y; } norm() { return Math.hypot(this.x, this.y); } plus(o) { return new Vector2d(this.x + o.x, this.y + o.y); } minus(o) { return new Vector2d(this.x - o.x, this.y - o.y); } times(k) { return new Vector2d(this.x * k, this.y * k); } toString() { return `Vector2d(x=${this.x.toFixed(2)}, y=${this.y.toFixed(2)})`; } }
@@ -218,6 +228,9 @@ export const LIB = {
   PrintStream: {methods: {println: ["void()", "void(Object)"], print: "void(Object)"}},
   Thread: {smethods: {sleep: "*void(long)"}, impl: rt => rt.host}, Exception: {ctor: ["String"], make: (rt, m) => new RunError("Exception", m), methods: {getMessage: "String()"}}, RuntimeException: {ext: ["Exception"], ctor: ["String"], make: (rt, m) => new RunError("RuntimeException", m)}, InterruptedException: {ext: ["Exception"]}, IllegalArgumentException: {ext: ["RuntimeException"], ctor: ["String"], make: (rt, m) => new RunError("IllegalArgumentException", m)},
   List: {pkg: "java.util", iface: true, methods: {add: ["boolean(E)", "void(int,E)"], get: "E(int)", set: "E(int,E)", remove: "E(int)", size: "int()", isEmpty: "boolean()", clear: "void()", contains: "boolean(Object)", indexOf: "int(Object)"}}, ArrayList: {pkg: "java.util", ext: ["List"], ctor: [""], make: () => new JList()},
+  Queue: {pkg: "java.util", iface: true, methods: {add: "boolean(E)", offer: "boolean(E)", poll: "E()", remove: "E()", peek: "E()", element: "E()", size: "int()", isEmpty: "boolean()", clear: "void()", contains: "boolean(Object)"}},
+  Deque: {pkg: "java.util", iface: true, ext: ["Queue"], methods: {push: "void(E)", pop: "E()", addFirst: "void(E)", addLast: "void(E)", pollFirst: "E()", pollLast: "E()", peekFirst: "E()", peekLast: "E()", removeFirst: "E()", removeLast: "E()", getFirst: "E()", getLast: "E()"}},
+  LinkedList: {pkg: "java.util", ext: ["Deque"], ctor: [""], make: () => new JQueue("LinkedList")}, ArrayDeque: {pkg: "java.util", ext: ["Deque"], ctor: [""], make: () => new JQueue("ArrayDeque")},
 
   OpMode: {pkg: EV, fields: {hardwareMap: "HardwareMap", telemetry: "Telemetry", gamepad1: "Gamepad", gamepad2: "Gamepad"}, methods: {getRuntime: "double()", resetRuntime: "void()", requestOpModeStop: "void()"}, over: {init: {must: 1}, loop: {must: 1}, init_loop: {}, start: {}, stop: {}}},
   LinearOpMode: {pkg: EV, fields: {hardwareMap: "HardwareMap", telemetry: "Telemetry", gamepad1: "Gamepad", gamepad2: "Gamepad"}, methods: {waitForStart: "*void()", opModeIsActive: "*boolean()", opModeInInit: "*boolean()", isStopRequested: "boolean()", isStarted: "boolean()", sleep: "*void(long)", idle: "*void()", getRuntime: "double()", resetRuntime: "void()", requestOpModeStop: "void()"}, over: {runOpMode: {must: 1}}},

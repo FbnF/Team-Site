@@ -29,7 +29,16 @@ import timers from "../lab/js/basics/timers.js";
 import calc, {numbers} from "../lab/js/basics/calc.js";
 import inches from "../lab/js/basics/inches.js";
 import pidf, {motion} from "../lab/js/basics/pidf.js";
-import presets, {heights} from "../lab/js/basics/presets.js";
+import presets, {heights, wobble} from "../lab/js/basics/presets.js";
+import recursion from "../lab/js/basics/recursion.js";
+import branches from "../lab/js/basics/branches.js";
+import queues from "../lab/js/basics/queues.js";
+import plan, {powers} from "../lab/js/basics/plan.js";
+import trees, {planting, run as grown} from "../lab/js/basics/trees.js";
+import order from "../lab/js/basics/order.js";
+import {shape, row, depth, sorted} from "../lab/js/basics/tree.js";
+import search, {wanting} from "../lab/js/basics/search.js";
+import bigo from "../lab/js/basics/bigo.js";
 import lesson, {wrap, steps, SCENE, HEAD_LINES} from "../lab/js/basics/variables.js";
 
 const run = code => {
@@ -530,7 +539,7 @@ test("each PIDF step says something true whatever they type", () => {
   for (const [i, code, want] of [
     [0, k(starts[0], "target", 24), true], [0, starts[0], /slows down by itself/], [0, k(k(starts[0], "target", 24), "kP", 0.5), /Leave <code>kP<\/code> at 0.03/], [0, k(starts[0], "target", 30), /Make <code>target<\/code> 24/],
     [0, k(starts[0], "target", 24).replace("motor1.setPower(power);", ""), /setPower\(power\)/],
-    [1, k(starts[1], "kF", 0.1), true], [1, k(starts[1], "kF", 0.15), true], [1, starts[1], /stop about 3 inches short/], [1, k(starts[1], "kF", 0.05), /still stops short/], [1, k(starts[1], "kF", 1), /never sits still/], [1, k(starts[1], "kF", -0.1), /wrong way/], [1, k(k(starts[1], "kF", 0.1), "kP", 0.3), /Leave <code>kP<\/code> at 0.02/],
+    [1, k(starts[1], "kF", 0.1), true], [1, k(starts[1], "kF", 0.15), true], [1, starts[1], /stop about 2 inches short/], [1, k(starts[1], "kF", 0.03), /still stops short/], [1, k(starts[1], "kF", 0.07), /past the target/], [1, k(starts[1], "kF", 1), /never sits still/], [1, k(starts[1], "kF", -0.1), /wrong way/], [1, k(k(starts[1], "kF", 0.1), "kP", 0.3), /Leave <code>kP<\/code> at 0.02/],
     [2, k(starts[2], "kP", 0.3), true], [2, k(starts[2], "kP", 2), true], [2, starts[2], /push harder/], [2, k(starts[2], "kP", 0.05), /Make <code>kP<\/code> bigger/], [2, k(k(starts[2], "kP", 0.3), "kF", 0), /Leave <code>kF<\/code> at 0.1/],
     [3, k(starts[3], "kD", 0.06), true], [3, k(starts[3], "kD", 0.1), true], [3, starts[3], /like a brake/], [3, k(starts[3], "kD", 0.02), /still goes \d.\d inches past/], [3, k(starts[3], "kD", 0.3), /crawls/], [3, k(starts[3], "kD", -0.06), /speeds it up/],
     [4, k(starts[4], "kI", 0.1), true], [4, starts[4], /I figures that out/], [4, k(starts[4], "kI", 0.01), /bigger <code>kI<\/code>/],
@@ -545,17 +554,17 @@ test("each PIDF step says something true whatever they type", () => {
     if (want === true) assert.ok(good, `${s.title}: ${html}\n${code}`); else { assert.ok(!good, `${s.title}\n${code}`); assert.match(html, want, `${s.title}\n${code}`); }
   }
   // the numbers the steps quote are what the motor really does
-  assert.ok(Math.abs(motion(starts[1]).end - 44.8) < 0.1);
+  assert.ok(Math.abs(motion(starts[1]).end - 45.7) < 0.1);
   assert.ok(motion(k(starts[2], "kP", 0.3)).max > 53);
   assert.ok(motion(k(starts[4], "kI", 0.1)).max > 58);
 });
 
-test("the joystick picks a height and PIDF stops on it", () => {
+test("the joystick picks a spot and PIDF stops on it", () => {
   const [s] = presets.steps, rows = s.start.split("\n"), add = body => { const r = [...rows]; r[14] = body; return r.join("\n"); };
   const look = code => { const b = build(presets.wrap(code)); return {code, stick: 0, up: 0, ...(b.ok ? {} : {error: b.errors[0].message})}; };
   for (const [code, want] of [
     [add("    if (gamepad1.left_stick_x > 0.5) {\n        target = 24;\n    }"), true], [add("    if (gamepad1.left_stick_x >= 0.9) { target = 24; }"), true],
-    [s.start, /add a height in the middle/], [add("    target = 24;\n    if (gamepad1.left_stick_x > 0.5) {\n    }"), /up doesn't go to 48/],
+    [s.start, /add a spot in the middle/], [add("    target = 24;\n    if (gamepad1.left_stick_x > 0.5) {\n    }"), /up doesn't go to 48/],
     [add("    if (gamepad1.left_stick_x > 0.5) {\n        target = 30;\n    }"), /takes it to 30/], [add("    if (gamepad1.left_stick_x < -0.5) {\n        target = 24;\n    }"), /doesn't do anything yet/]
   ]) {
     const now = look(code);
@@ -566,4 +575,172 @@ test("the joystick picks a height and PIDF stops on it", () => {
   assert.deepEqual(s.coach(s.start), [14, "Type if (gamepad1.left_stick_x > 0.5) {"]);
   assert.deepEqual(s.coach(add("    if (gamepad1.left_stick_x > 0.5) {")), [14, "Under it, type target = 24;"]);
   assert.deepEqual(s.coach(add("    if (gamepad1.left_stick_x > 0.5) {\n        target = 24;")), [15, "Under it, type }"]);
+});
+
+/** what a recursion step sees: the values when it's done, or the error */
+const recursed = (lesson, code) => { const b = build(lesson.wrap(code), {trace: true}); if (!b.ok) return {code, error: b.errors[0].message}; const r = runHeadless(b, {scene: lesson.scene, dur: 0.1}); return {...lesson.now(r.session, code), code, ...(r.error ? {error: r.error.message} : {})}; };
+
+test("each recursion step says something true whatever they type", () => {
+  const starts = recursion.steps.map(s => s.start), moved = starts[1].replace('        sign = sign + n + " ";\n        addBalls(n - 1);\n', '        addBalls(n - 1);\n        sign = sign + n + " ";\n');
+  const yours = r => starts[4].replace("    return 0;\n}", `    return ${r};\n}`);
+  for (const [i, code, want] of [
+    [0, starts[0].replace("addBalls(3);", "addBalls(5);"), true], [0, starts[0], /can call itself/], [0, starts[0].replace("addBalls(3);", "addBalls(5);").replace("balls + 1", "balls + 2"), /You got 10 balls/],
+    [0, starts[0].replace("addBalls(3);", "addBalls(5);").replace("        addBalls(n - 1);\n", ""), /has to call itself/],
+    [1, moved, true], [1, starts[1], /says 3 2 1/], [1, starts[1].replace('        sign = sign + n + " ";\n', ""), /sign is empty/],
+    [1, starts[1].replace('        sign = sign + n + " ";\n', "").replace("    }\n}", '    }\n    sign = sign + n + " ";\n}'), /addBalls\(0\)<\/code> writes on the sign/],
+    [2, starts[2].replace("n + 1", "n - 1"), true], [2, starts[2].replace("n + 1", "n - 2"), /You got 2 balls/], [2, starts[2], /never gets to 0/],
+    [3, starts[3].replace("total(4)", "total(6)"), true], [3, starts[3], /answers come back up/], [3, starts[3].replace("total(4)", "total(6)").replace("n + total", "1 + total"), /You got 6/],
+    [4, yours("2 * doubles(n - 1)"), true], [4, yours("doubles(n - 1) * 2"), true], [4, yours("doubles(n - 1) + doubles(n - 1)"), true], [4, starts[4], /doubles\(0\)<\/code> is 1/],
+    [4, yours("32"), /you typed it/], [4, yours("3 * doubles(n - 1)"), /3 times/], [4, yours("2 * doubles(n - 1) + 0").replace("doubles(5)", "doubles(4)"), /Leave it at/]
+  ]) {
+    const s = recursion.steps[i], now = recursed(recursion, code);
+    if (i !== 2 || want === true) assert.equal(now.error, undefined, code);
+    const {good, html} = respond(s, now);
+    if (want === true) assert.ok(good, `${s.title}: ${html}\n${code}`); else { assert.ok(!good, `${s.title}\n${code}`); assert.match(html, want, `${s.title}\n${code}`); }
+  }
+  assert.match(recursed(recursion, starts[2]).error, /StackOverflowError/);
+  assert.match(explain({message: "StackOverflowError"}, 10, starts[2].split("\n")), /addBalls calls itself, and it never stops/);
+  assert.deepEqual(recursion.steps[4].coach(starts[4]), [10, "Change it to return 2 * doubles(n - 1);"]);
+  assert.equal(recursion.steps[4].coach(yours("2 * doubles(n - 1)")), null);
+});
+
+test("a method that calls itself twice branches like a tree", () => {
+  const [one, two] = branches.steps, third = two.start.replace("    grow(n - 1);\n}", "    grow(n - 1);\n    grow(n - 1);\n}");
+  for (const [s, code, want] of [
+    [one, one.start.replace("grow(2);", "grow(3);"), true], [one, one.start, /calls itself twice/], [one, one.start.replace("grow(2);", "grow(3);").replace("    grow(n - 1);\n}", "}"), /calls itself twice/],
+    [two, third, true], [two, third.replace("grow(2);", "grow(3);"), true], [two, two.start, /three ways/], [two, third.replace("    grow(n - 1);\n}", "    grow(n - 1);\n    grow(n - 1);\n}"), /That's 4 ways/]
+  ]) {
+    const now = recursed(branches, code);
+    assert.equal(now.error, undefined, code);
+    const {good, html} = respond(s, now);
+    if (want === true) assert.ok(good, `${html}\n${code}`); else { assert.ok(!good, code); assert.match(html, want, code); }
+  }
+  assert.deepEqual(two.coach(two.start), [12, "Under it, type grow(n - 1);"]);
+});
+
+test("Queue and Deque work like Java's, and fail like Java's", () => {
+  const run = code => { const b = build(kinds.wrap(code)); if (!b.ok) return {compile: b.errors[0].message}; const r = runHeadless(b, {scene: kinds.scene, dur: 0.05}); return {error: r.error?.message, screen: Object.fromEntries(r.session.host.screen.map(i => [i.k, String(i.v)]))}; };
+  const q = run('Queue<String> q = new LinkedList<>(); q.add("a"); q.offer("b"); String x = q.poll(); telemetry.addData("q", q); telemetry.addData("x", x); telemetry.addData("p", q.peek()); telemetry.addData("n", q.size());');
+  assert.deepEqual([q.screen.q, q.screen.x, q.screen.p, q.screen.n], ["[b]", "a", "b", "1"]);
+  const d = run('Deque<String> d = new ArrayDeque<>(); d.push("a"); d.push("b"); d.addLast("z"); String t = d.pop(); telemetry.addData("d", d); telemetry.addData("t", t);');
+  assert.deepEqual([d.screen.d, d.screen.t], ["[a, z]", "b"]);
+  assert.equal(run('Queue<String> q = new LinkedList<>(); telemetry.addData("x", q.poll());').screen.x, "null");
+  assert.match(run('Queue<String> q = new LinkedList<>(); q.remove();').error, /NoSuchElementException/);
+  assert.match(run('Deque<String> d = new ArrayDeque<>(); d.pop();').error, /NoSuchElementException/);
+  assert.match(run('Queue<String> q = new LinkedList<>(); q.push("a");').compile, /cannot find symbol: method push/);
+  assert.match(run('Queue<Double> q = new LinkedList<>(); q.add(1);').compile, /int to Double/);
+  assert.match(explain({message: "incompatible types: possible lossy conversion from int to Double"}, 2, ["", "plan.add(1);"]), /decimal point, like 1.0/);
+});
+
+test("each queue and stack step says something true whatever they type", () => {
+  const look = code => { const b = build(queues.wrap(code), {trace: true}); if (!b.ok) return {code, error: b.errors[0].message}; const r = runHeadless(b, {scene: queues.scene, dur: 0.1}); return {...queues.now(r.session, code), ...(r.error ? {error: r.error.message} : {})}; };
+  const starts = queues.steps.map(s => s.start), plus = (code, more) => code + more;
+  for (const [i, code, want] of [
+    [0, plus(starts[0], 'intake.add("green");\n'), true], [0, starts[0], /first one out/], [0, plus(starts[0], 'intake.add("red");\n'), /\[purple, green, purple, red\]/],
+    [1, plus(starts[1], "shot = intake.poll();\n"), true], [1, starts[1], /Watch the first purple one leave/], [1, plus(starts[1], "intake.poll();\n"), /Store it in <code>shot/],
+    [2, starts[2].replace("shots < 4", "intake.size() > 0"), true], [2, starts[2].replace("shots < 4", "shots < 2"), /still in it/], [2, starts[2], /NoSuchElementException/],
+    [3, starts[3].replace('pile.push("green");\n', 'pile.push("green");\npile.push("yellow");\n'), true], [3, starts[3], /other way around/], [3, starts[3].replace('pile.push("green");\n', 'pile.push("green");\npile.push("red");\n'), /Push <code>"yellow"/],
+    [4, starts[4].replace("    intake.poll();", "    flip.push(intake.poll());"), true], [4, starts[4].replace("    intake.poll();", "    String ball = intake.poll();\n    flip.push(ball);"), true],
+    [4, starts[4], /throws it away/], [4, starts[4].replace("    intake.poll();", "    flip.add(intake.poll());"), /same order they came in/]
+  ]) {
+    const s = queues.steps[i], now = look(code);
+    if (i !== 2 || want === true) assert.equal(now.error, undefined, code);
+    const {good, html} = respond(s, now);
+    if (want === true) assert.ok(good, `${s.title}: ${html}\n${code}`); else { assert.ok(!good, `${s.title}\n${code}`); assert.match(html, want, `${s.title}\n${code}`); }
+  }
+  assert.deepEqual(queues.steps[4].coach(starts[4]), [8, "Change it to flip.push(intake.poll());"]);
+});
+
+test("the plan runs its steps in the order they were added", () => {
+  const [s] = plan.steps, add = (code, line) => code.replace("plan.add(-0.5);\n", `plan.add(-0.5);\n${line}\n`), look = code => ({code});
+  assert.deepEqual(powers(s.start), [0.5, 0, -0.5, 0, 0]);
+  for (const [code, want] of [[add(s.start, "plan.add(1.0);"), true], [s.start, /plan for autonomous|Watch the Driver Station/], [s.start.replace("plan.add(0.5);\n", "plan.add(1.0);\nplan.add(0.5);\n"), /went first/], [add(s.start.replace("plan.add(0.0);", "plan.add(0.3);"), "plan.add(1.0);"), /ones before it changed/]]) {
+    const {good, html} = respond(s, look(code));
+    if (want === true) assert.ok(good, html); else { assert.ok(!good, code); assert.match(html, want, code); }
+  }
+});
+
+test("a deadband stops the buzz at the flag, and each mistake gets its own hint", () => {
+  const s = presets.steps[1], SET = "    motor1.setPower(power);";
+  const band = (cond, where = "before") => s.start.replace(SET, where === "before" ? `    if (${cond}) {\n        power = 0;\n    }\n${SET}` : `${SET}\n    if (${cond}) {\n        power = 0;\n    }`);
+  const look = code => { const b = build(presets.wrap(code)); return {code, stick: 0, up: 0, ...(b.ok ? {} : {error: b.errors[0].message})}; };
+  assert.ok(wobble(s.start).flips > 4, "it really buzzes before the fix");
+  for (const [code, want] of [
+    [band("Math.abs(error) < 0.5"), true], [band("Math.abs(error) < 0.2"), true], [band("Math.abs(error) <= 1"), true], [band("0.5 > Math.abs(error)"), true],
+    [s.start, /flipping between 0.1 and -0.1/],
+    [band("error < 0.5"), /error<\/code> is negative/],
+    [band("Math.abs(error) < 3"), /too far to call close enough/],
+    [band("Math.abs(error) < 0.5", "after"), /comes after <code>motor1.setPower/],
+    [band("Math.abs(error) > 0.5"), /doesn't move at all/]
+  ]) {
+    const now = look(code);
+    assert.equal(now.error, undefined, code);
+    const {good, html} = respond(s, now);
+    if (want === true) assert.ok(good, `${html}\n${code}`); else { assert.ok(!good, code); assert.match(html, want, code); }
+  }
+  assert.deepEqual(s.coach(s.start)[1], "Under it, type if (Math.abs(error) < 0.5) {");
+  assert.deepEqual(s.coach(s.start.replace(SET, "    if (Math.abs(error) < 0.5) {\n" + SET))[1], "Under it, type power = 0;");
+});
+
+test("each search step says something true whatever they type", () => {
+  const look = (L, code) => { const b = build(L.wrap(code), {trace: true}); if (!b.ok) return {code, error: b.errors[0].message}; const r = runHeadless(b, {scene: L.scene, dur: 0.3}); return {...L.now(r.session, code), ...(r.error ? {error: r.error.message} : {}), stuck: !r.error && !r.session.host.screen?.length}; };
+  const S = search.steps.map(s => s.start), cond = (c, to) => S[1].replace("piles[i] != want", to), other = line => S[3].replace("    } else {\n\n", `    } else {\n${line}\n`);
+  for (const [i, code, want] of [
+    [0, wanting(S[0], 8), true], [0, S[0], /don't know where it is/], [0, wanting(S[0], 4), /found 4 at <code>piles\[4\]<\/code>, after 5 looks/],
+    [1, cond(S[1], "i < piles.length && piles[i] != want"), true], [1, S[1], /Java stops with an error/],
+    [1, cond(S[1], "piles[i] != want && i < piles.length"), /checks the left side/], [1, cond(S[1], "i <= piles.length && piles[i] != want"), /<code>&lt;=<\/code> lets/],
+    [1, cond(S[1], "i < piles.length"), /doesn't stop when it finds one/], [1, wanting(cond(S[1], "i < piles.length && piles[i] != want"), 9), /Leave <code>want<\/code> at 5/],
+    [2, wanting(S[2], 8), true], [2, S[2], /in order/], [2, wanting(S[2], 1), /found 1 in 3 looks/],
+    [3, other("        hi = mid - 1;"), true], [3, other("        hi = mid;"), true], [3, S[3], /left the <code>else<\/code> empty/], [3, other("        lo = mid - 1;"), /stuck|wrong pile|crashes/]
+  ]) {
+    const s = search.steps[i], now = look(search, code);
+    const {good, html} = respond(s, now, {stuck: now.stuck});
+    if (want === true) assert.ok(good, `${s.title}: ${html}\n${code}`); else { assert.ok(!good, `${s.title}\n${code}`); assert.match(html, want, `${s.title}\n${code}`); }
+  }
+  assert.deepEqual(search.steps[3].coach(S[3]), [11, "Type hi = mid - 1;"]);
+  assert.deepEqual(search.looking({piles: "{1, 2}", mid: "3", lo: "2", hi: "5"}), {at: 3, from: 2, to: 5});
+  assert.deepEqual(search.looking({piles: "{1, 2}", i: "4"}), {at: 4, from: 4, to: Infinity});
+  for (const [i, n, want, out] of [[0, 1000, true], [0, 64, /64 piles takes 7 looks/], [1, 100, true], [1, 10, /10 piles makes 100 checks/]]) {
+    const s = bigo.steps[i], now = look(bigo, s.start.replace("piles = 8", `piles = ${n}`)), {good, html} = respond(s, now);
+    if (want === true) assert.ok(good, html); else assert.match(html, want);
+  }
+});
+
+test("each search tree step says something true whatever they type", () => {
+  const look = (L, code) => { const b = build(L.wrap(code), {trace: true}); if (!b.ok) return {code, error: b.errors[0].message, values: {}}; const r = runHeadless(b, {scene: L.scene, dur: 0.1}); return {...L.now(r.session, code), ...(r.error ? {error: r.error.message} : {}), stuck: !r.error && !!L.stuck(r.session, code)}; };
+  const S = trees.steps.map(s => s.start), under = (code, after, line) => code.replace(after, `${after}\n    ${line}`), one = line => under(S[0], "top.left = new Pile(3);", line);
+  const cond = c => S[2].replace("at.balls != want", c), more = (...l) => l.reduce((c, x) => under(c, "top.add(4);", x), S[3]), yours = r => S[4].replace("} else {\n\n", `} else {\n${r}\n`);
+  const FIX = "if (right == null) {\nright = new Pile(n);\n} else {\nright.add(n);\n}", [mixed, lined] = order.steps.map(s => s.start);
+  const list = (...n) => { let k = 0; return lined.replace(/(new Pile|top\.add)\(\d+\)/g, (_, w) => `${w}(${n[k++]})`); };
+  for (const [L, i, code, want] of [
+    [trees, 0, S[0], /smaller goes on the left/], [trees, 0, one("top.right = new Pile(8);"), true], [trees, 0, one("Pile b = new Pile(8);\n    top.right = b;"), true],
+    [trees, 0, one("top.right = new Pile(2);"), /2 is smaller than 5/], [trees, 0, one("top.right = new Pile(12);"), /12 is bigger than 5/], [trees, 0, one("top.right = new Pile(5);"), /isn't smaller than 5/],
+    [trees, 0, one("top.left = new Pile(8);"), /8 isn't smaller than 5/], [trees, 0, one("Pile b = new Pile(8);"), /isn't in the tree yet/], [trees, 0, one("top.left.right = new Pile(8);"), /isn't in the tree yet|on the left/],
+    [trees, 0, one("top.left = top;"), /./],
+    [trees, 1, S[1], /This tree has 7 piles/], [trees, 1, wanting(S[1], 9), true], [trees, 1, wanting(S[1], 5), /found 5 in 1 look\./], [trees, 1, wanting(S[1], 7), /no pile with 7/],
+    [trees, 2, S[2], /asking <code>null<\/code> for its/], [trees, 2, cond("at != null && at.balls != want"), true], [trees, 2, cond("at.balls != want && at != null"), /checks the left side/],
+    [trees, 2, cond("at != null || at.balls != want"), /means "or"/], [trees, 2, cond("at != null"), /can't find the piles that are there/], [trees, 2, wanting(cond("at != null && at.balls != want"), 6), /Leave <code>want<\/code> at 7/],
+    [trees, 3, S[3], /That's recursion/], [trees, 3, more("top.add(6);"), true], [trees, 3, more("top.add(6);", "top.add(20);"), true], [trees, 3, more("top.add(7);"), /It put 7 in the right spot/], [trees, 3, more("top.right.left = new Pile(6);"), /let <code>add<\/code> find/],
+    [trees, 3, S[3].replace("top.add(4);", "top.add(6);"), /Keep the piles that were there/], [trees, 3, more("top.add(6);").replace("n < balls", "n > balls"), /Leave the <code>add<\/code> method/],
+    [trees, 4, S[4], /only wrote the left side/], [trees, 4, yours(FIX), true], [trees, 4, yours("if (right != null) {\nright.add(n);\n} else {\nright = new Pile(n);\n}"), true],
+    [trees, 4, yours("right = new Pile(n);"), /replaces the one/], [trees, 4, yours("right.add(n);"), /nothing to call <code>add<\/code> on/], [trees, 4, yours("if (right == null) {\nright = new Pile(n);\n}"), /the rest get lost/],
+    [trees, 4, yours(FIX.replaceAll("right", "left")), /use <code>right<\/code> in here/], [trees, 4, yours("if (right != null) {\nright = new Pile(n);\n} else {\nright.add(n);\n}"), /backward|nothing to call/],
+    [order, 0, mixed, /all mixed up/], [order, 0, under(mixed, "top.add(1);", "top.add(4);"), true], [order, 0, under(mixed, "top.show();", "top.add(4);"), /after the sign was written/], [order, 0, mixed.replace("    top.show();\n", ""), /sign is empty/],
+    [order, 1, lined, /just a line/], [order, 1, list(4, 2, 6, 1, 3, 5, 7), true], [order, 1, list(4, 6, 7, 5, 2, 3, 1), true], [order, 1, list(4, 2, 3, 4, 5, 6, 7), /still needs 1/], [order, 1, list(3, 1, 2, 4, 5, 6, 7), /still 5 piles deep/],
+    [order, 1, list(4, 2, 6, 1, 3, 5, 7).replace("want = 7", "want = 4"), /Leave <code>want/]
+  ]) {
+    const s = L.steps[i], now = look(L, code), {good, html} = respond(s, now, {stuck: now.stuck});
+    if (want === true) assert.ok(good, `${s.title}: ${html} ${now.error || ""}\n${code}`); else { assert.ok(!good, `${s.title}\n${code}`); assert.match(html, want, `${s.title}\n${code}`); }
+  }
+  // the bubble follows what they've typed, whether or not the editor put the } in for them
+  const coach = r => trees.steps[4].coach(yours(r));
+  assert.deepEqual(trees.steps[4].coach(S[4]), [25, "Type if (right == null) {"]);
+  assert.deepEqual(coach("if (right == null) {\n\n}"), [25, "Under this, type right = new Pile(n);"]);
+  assert.deepEqual(coach("if (right == null) {\nright = new Pile(n);\n}"), [27, "Change this } to } else {"]);
+  assert.deepEqual(coach("if (right == null) {\nright = new Pile(n);\n} else {\n\n}"), [27, "Under this, type right.add(n);"]);
+  assert.equal(coach(FIX), null);
+  for (const l of [[5, 3, 8, 3, 5], [9, 1, 8, 2, 7]]) { const t = shape(grown(planting(yours(FIX), l)).tree); assert.deepEqual(row(t), [...l].sort((a, b) => a - b)); assert.ok(sorted(t)); }
+  assert.equal(depth(shape(look(order, lined).tree)), 7);
+  assert.match(explain({message: "NullPointerException: at is null"}, 13, S[2].split("\n")), /no pile there to look at/);
+  assert.match(explain({message: "NullPointerException: right is null"}, 26, S[4].split("\n")), /right is null, so there's no pile there yet/);
 });

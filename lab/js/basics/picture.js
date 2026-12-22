@@ -1,6 +1,7 @@
 // The picture beside the lessons: some balls, a sign and the lights. Above it, a box for every variable with what's inside.
 import {variables} from "./kinds.js";
 import {createJuggler} from "./juggler.js";
+import {drawTree, shape, row} from "./tree.js";
 
 const make = (tag, className, text = "") => Object.assign(document.createElement(tag), {className, textContent: text});
 
@@ -79,7 +80,7 @@ function box(x, value, was, changed) {
 }
 
 // goBILDA's 96 mm Thin Rhino wheel from the side, the same as the 3D one: tire, hub, 4 spokes and the hex Sonic Hub
-const RHINO = `<svg class="wheel" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="48" fill="#1e1f21"/>${Array.from({length: 24}, (_, i) => `<rect x="-2" y="-49" width="4" height="5" fill="#2c2e31" transform="rotate(${i * 15})"/>`).join("")}<circle r="34" fill="#3a3d40"/>${[0, 90, 180, 270].map(a => `<rect x="-4" y="-31" width="8" height="18" rx="1.5" fill="#55595e" transform="rotate(${a})"/>`).join("")}<polygon points="${Array.from({length: 6}, (_, i) => `${16 * Math.cos(i * Math.PI / 3)},${16 * Math.sin(i * Math.PI / 3)}`).join(" ")}" fill="#b9bec3"/><circle r="4.5" fill="#6d7378"/></svg>`;
+export const RHINO = `<svg class="wheel" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="48" fill="#1e1f21"/>${Array.from({length: 24}, (_, i) => `<rect x="-2" y="-49" width="4" height="5" fill="#2c2e31" transform="rotate(${i * 15})"/>`).join("")}<circle r="34" fill="#3a3d40"/>${[0, 90, 180, 270].map(a => `<rect x="-4" y="-31" width="8" height="18" rx="1.5" fill="#55595e" transform="rotate(${a})"/>`).join("")}<polygon points="${Array.from({length: 6}, (_, i) => `${16 * Math.cos(i * Math.PI / 3)},${16 * Math.sin(i * Math.PI / 3)}`).join(" ")}" fill="#b9bec3"/><circle r="4.5" fill="#6d7378"/></svg>`;
 const TILE = 24;                                                // an FTC floor tile is 24 inches
 /** the wheel on the floor tiles, rolled out to `inches`. Its size goes with the diameter, but bigger than real so you can see it. */
 function drawRoll(road, inches, diameter) {
@@ -95,9 +96,57 @@ function drawRoll(road, inches, diameter) {
   wheel.style.transform = `translateX(-50%) rotate(${at / (Math.PI * diameter) * 360}deg)`;
 }
 
+/** Each call as a box, with a line to the call that made it. One after another, they make a stack. Two from each one, a tree.
+ *  Each leaf gets its own column, and a call sits over the middle of the calls it made. */
+function drawCalls(svg, nodes) {
+  const kids = nodes.map(() => []), roots = [];
+  for (const n of nodes) (n.parent < 0 ? roots : kids[n.parent]).push(n);
+  const x = [], depth = [];
+  let col = 0;
+  const place = (n, d) => { depth[n.id] = d; kids[n.id].forEach(k => place(k, d + 1)); x[n.id] = kids[n.id].length ? (x[kids[n.id][0].id] + x[kids[n.id].at(-1).id]) / 2 : col++; };
+  roots.forEach(r => place(r, 0));
+  const wide = col > 4, label = n => wide ? n.args : `${n.name}(${n.args})`, W = Math.max(30, ...nodes.filter(n => !n.more).map(n => label(n).length * 9.3 + 16)), H = 30, GAP_X = wide ? 10 : 22, GAP_Y = 22, deep = Math.max(...depth) + 1;
+  const cx = n => x[n.id] * (W + GAP_X) + W / 2, cy = n => depth[n.id] * (H + GAP_Y) + H / 2, esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  const vw = col * (W + GAP_X) - GAP_X + 60, vh = deep * (H + GAP_Y) - GAP_Y + 4;
+  svg.setAttribute("viewBox", `-2 -2 ${vw} ${vh}`);
+  svg.style.setProperty("--tall", deep);
+  svg.innerHTML = nodes.map(n => n.parent < 0 ? "" : `<line ${n.more || nodes[n.parent].more ? 'class="gap" ' : ""}x1="${cx(nodes[n.parent])}" y1="${cy(nodes[n.parent]) + H / 2}" x2="${cx(n)}" y2="${cy(n) - H / 2}"/>`).join("") +
+    nodes.map(n => n.more ? `<text class="more" x="${cx(n) - W / 2}" y="${cy(n) + 5}">${n.more} more calls, all waiting</text>` : `<g class="${n.state}" transform="translate(${cx(n) - W / 2} ${cy(n) - H / 2})"><rect width="${W}" height="${H}" rx="5"/><text x="${W / 2}" y="${H / 2 + 5}">${esc(label(n))}</text>${n.value !== undefined ? `<text class="gave" x="${W + 6}" y="${H / 2 + 5}">${esc("→ " + n.value)}</text>` : ""}</g>`).join("");
+}
+
+/** Each Queue as a tube, with new ones going in at the back and coming out the front, and each Deque used as a stack as a pile with
+ *  its top up. list: [{name, kind, items}], front first, the way Java's toString lists them. */
+function drawQueues(home, list) {
+  home.hidden = !list.length;
+  home.replaceChildren(...list.map(({name, kind, items}) => {
+    const stack = /^Deque\b/.test(kind), row = make("div", stack ? "stack" : "queue"), slots = make("div", "slots");
+    const shown = stack ? items : [...items].reverse();          // a queue reads back to front, so the front is next to "out"
+    slots.append(...(shown.length ? shown.map((v, i) => {
+      const slot = make("span", "slot"), ball = Object.assign(make("img", "pic-ball"), {src: "../Images/learn/ball.webp", alt: ""}), color = v.toLowerCase();
+      if (TINT[color]) { paints(); ball.style.filter = TINT[color]; }
+      if (stack ? i === 0 : i === shown.length - 1) slot.classList.add("next");
+      slot.append(ball, make("small", "", v));
+      return slot;
+    }) : [make("span", "nothing", "empty")]));
+    row.append(make("b", "", name), ...(stack ? [make("i", "end", "top"), slots] : [make("i", "end", "in"), slots, make("i", "end", "out")]));
+    return row;
+  }));
+}
+/** "[purple, green]" as ["purple", "green"], or null */
+const lined = text => /^\[.*\]$/.test(text || "") ? text.slice(1, -1).trim() ? text.slice(1, -1).split(", ") : [] : null;
+
+/** A long line of calls, like one that never stops, as its first few, how many more, and the last one. A tree stops at 40. */
+function few(calls) {
+  if (!calls) return null;
+  if (calls.length <= 9 || !calls.every((n, i) => n.parent === i - 1)) return calls.slice(0, 40);
+  const last = calls.at(-1);
+  return [...calls.slice(0, 6), {id: 6, parent: 5, more: calls.length - 7}, {...last, id: 7, parent: 6}];
+}
+
 export function pictureStage(el, owner) {
   const table = el.querySelector(".pic-table"), tag = el.querySelector(".pic-name"), boxes = el.querySelector(".pic-boxes"), heaps = el.querySelector(".pic-piles"), signal = el.querySelector(".pic-light"), road = el.querySelector(".pic-roll");
-  const canvas = el.querySelector(".pic-juggler"), rounds = el.querySelector(".pic-rounds");
+  const canvas = el.querySelector(".pic-juggler"), rounds = el.querySelector(".pic-rounds"), calls = el.querySelector(".pic-calls"), lines = el.querySelector(".pic-queues"), trunk = el.querySelector(".pic-tree");
+  let drawn = "", planted = null;
   const memo = {before: null, values: null};
   let shown = "", ran = null, juggler = null, on = false, last = {}, rows = null, lesson = null, wrote = "";
   /** what a variable was each time around the loop, for each place i++ can go. A row stays after they move it, so they can compare. */
@@ -113,7 +162,7 @@ export function pictureStage(el, owner) {
   }
   return {
     open(step) {
-      shown = ""; last = {}; memo.before = memo.values = null;
+      shown = ""; last = {}; planted = null; memo.before = memo.values = null;
       lesson = step; rows = step?.rounds ? {} : null;
       wrote = "";
       rounds.hidden = !rows;
@@ -126,30 +175,46 @@ export function pictureStage(el, owner) {
       step();
       if (on) juggler.draw(dt, last);
       if (rows && now.rounds) { if (now.rounds.side) rows[now.rounds.side] = now.rounds.list; if (now.rounds.side === "top") rows.bottom ||= lesson.rounds.start; compare(now.rounds); }
+      const list = few(now.calls), key = JSON.stringify(list);
+      if (key !== drawn) {
+        drawn = key;
+        calls.toggleAttribute("hidden", !list);              // an svg has no .hidden
+        el.classList.toggle("with-calls", !!list);
+        if (list) drawCalls(calls, list);
+      }
       if (session !== ran || (!now.boxes && (owner?.declared || variables)(now.code).length && !session.host.screen?.length)) return;
       const v = last = {...now.values}, all = Math.max(0, Math.min(60, +v.balls || 0));
-      const want = JSON.stringify([v, now.code, now.boxes]);
+      const want = JSON.stringify([v, now.code, now.boxes, now.tree]);
       if (want === shown) return;
       shown = want;
-      const piles = on ? null : pilesOf(v), n = on || piles ? 0 : Math.max(0, Math.min(60, Math.floor(+v.balls) || 0)), size = Math.max(0.1, Math.min(4, +(v.size ?? 1) || 0.1));
+      const queues = (now.boxes || (owner?.declared || variables)(now.code)).filter(x => /^(Queue|Deque)\b/.test(x.kind) && lined(v[x.name])).map(x => ({...x, items: lined(v[x.name])}));
+      drawQueues(lines, queues);
+      const tree = now.tree, shaped = tree && shape(tree);
+      trunk.toggleAttribute("hidden", !tree);
+      if (tree) planted = drawTree(trunk, tree, planted);
+      const piles = on || tree ? null : pilesOf(v), n = on || piles || tree ? 0 : Math.max(0, Math.min(60, Math.floor(+v.balls) || 0)), size = Math.max(0.1, Math.min(4, +(v.size ?? 1) || 0.1));
       while (table.children.length > n) table.lastChild.remove();
       while (table.children.length < n) table.append(Object.assign(make("img", "pic-ball"), {src: "../Images/learn/ball.webp", alt: ""}));
       table.style.setProperty("--size", size);
       table.classList.toggle("many", all > 12);
       tag.textContent = on ? "" : v.sign ?? v.name ?? "";
       tag.hidden = !tag.textContent;
-      const changed = drawPiles(heaps, piles, memo), lamp = !on && /^(RED|YELLOW|GREEN)$/.test(v.light) ? v.light.toLowerCase() : null;
+      const changed = drawPiles(heaps, piles, memo), look = piles && owner?.looking?.(v), lamp = !on && /^(RED|YELLOW|GREEN)$/.test(v.light) ? v.light.toLowerCase() : null;
       const inches = !on && !piles && !lamp && "inches" in v && Number.isFinite(+v.inches) ? +v.inches : null, diameter = +v.diameter > 0 ? +v.diameter : 3.78;
+      [...heaps.children].forEach((pile, k) => {                // a search: the pile it's looking at, and the ones it already knows it can skip
+        pile.classList.toggle("looking", !!look && look.at === k);
+        pile.classList.toggle("skip", !!look && (k < look.from || k > look.to));
+      });
       road.hidden = inches === null;
       if (inches !== null) drawRoll(road, inches, diameter);
       signal.hidden = !lamp;
       for (const i of signal.children) i.classList.toggle("on", i.className.startsWith(lamp));
-      el.classList.toggle("just-boxes", !on && !piles && !lamp && inches === null && !("balls" in v || "lightsOn" in v || tag.textContent));     // nothing to draw, so the boxes get the room
-      el.classList.toggle("just-sign", !on && !piles && !lamp && inches === null && !("balls" in v));
+      el.classList.toggle("just-boxes", !on && !tree && !piles && !lamp && inches === null && !queues.length && !("balls" in v || "lightsOn" in v || tag.textContent));     // nothing to draw, so the boxes get the room
+      el.classList.toggle("just-sign", !on && !tree && !piles && !lamp && inches === null && !queues.length && !("balls" in v));
       el.classList.toggle("dark", v.lightsOn === "false");
       boxes.replaceChildren(...(now.boxes || variables(now.code)).filter(x => x.name in v).map(x => box(x, v[x.name], memo.values?.[x.name], changed)));
       memo.values = v;
-      el.querySelector(".pic-say").textContent = inches !== null ? `The wheel went ${Math.round(inches * 10) / 10} inches${inches < 0 ? ", backward" : inches > 144 ? ", past the end of the field" : ""}.` : lamp ? `The light is ${lamp}.` : piles ? `${piles.length} pile${piles.length === 1 ? "" : "s"} of balls: ${piles.map(p => +p[1] || 0).join(", ")}.` : on ? `A robot${v.name ? ` with ${v.name} on its sign` : ""}, juggling ${+v.balls || 0} balls${v.onFire === "true" ? " that are on fire" : ""}.` : `${n} ball${n === 1 ? "" : "s"}, size ${size}. The lights are ${v.lightsOn === "false" ? "off" : "on"}.${tag.textContent ? ` The sign says ${tag.textContent}.` : ""}`;
+      el.querySelector(".pic-say").textContent = tree ? `A tree of piles${shaped ? ` with ${shaped.balls} at the top. Left to right: ${row(shaped).join(", ")}` : " with nothing in it"}.` : inches !== null ? `The wheel went ${Math.round(inches * 10) / 10} inches${inches < 0 ? ", backward" : inches > 144 ? ", past the end of the field" : ""}.` : lamp ? `The light is ${lamp}.` : piles ? `${piles.length} pile${piles.length === 1 ? "" : "s"} of balls: ${piles.map(p => +p[1] || 0).join(", ")}.` : on ? `A robot${v.name ? ` with ${v.name} on its sign` : ""}, juggling ${+v.balls || 0} balls${v.onFire === "true" ? " that are on fire" : ""}.` : queues.length ? queues.map(q => `${q.name} has ${q.items.length ? q.items.join(", ") : "nothing"}${q.items.length ? /^Deque/.test(q.kind) ? ", top first" : ", front first" : ""}.`).join(" ") : `${n} ball${n === 1 ? "" : "s"}, size ${size}. The lights are ${v.lightsOn === "false" ? "off" : "on"}.${tag.textContent ? ` The sign says ${tag.textContent}.` : ""}`;
     }
   };
 }
