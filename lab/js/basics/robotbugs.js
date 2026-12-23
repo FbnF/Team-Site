@@ -15,7 +15,7 @@ const sets = (code, m) => new RegExp(`\\b${m}\\s*\\.\\s*setPower`).test(code.rep
 const steps = [
   {
     title: "The motor won't spin", start: "double power = 0;\nmotor1.setPower(power);\npower = 0.5;\n",
-    text: "This should spin the motor at 0.5, but it just sits there. There's no red either. Press <b>Run it again</b> and watch what <code>motor1</code> gets. Then put the lines in the right order.",
+    text: "This should spin the motor at 0.5, but it just sits there. There's no red either. Press <b>Play again</b> and watch what <code>motor1</code> gets. Then put the lines in the right order.",
     point: (now, ok) => !ok && !now.error && [/\n[ \t]*(power\s*=\s*0?\.5\s*;)\s*$/, "This has to go before motor1"],
     done: now => !now.error && !!powers(now.code)?.[0],
     oops: now => !now.error && !sets(now.code, "motor1") && "<code>motor1</code> isn't in your code anymore. Put back <code>motor1.setPower(power);</code>",

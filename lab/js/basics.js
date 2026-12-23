@@ -31,14 +31,18 @@ import queues from "./basics/queues.js";
 import plan from "./basics/plan.js";
 import search from "./basics/search.js";
 import bigo from "./basics/bigo.js";
+import sorting from "./basics/sorting.js";
+import merge from "./basics/merge.js";
+import sortcost from "./basics/sortcost.js";
 import trees from "./basics/trees.js";
 import order from "./basics/order.js";
+import treework from "./basics/treework.js";
 import shooter from "./basics/shooter.js";
 import {explain} from "./basics/coach.js";
 import {respond} from "./basics/respond.js";
 import {createPointer} from "./basics/pointer.js";
 import {pictureStage} from "./basics/picture.js";
-import {createPlayer, createFollower} from "./basics/player.js";
+import {createPlayer, createFollower, playLabel} from "./basics/player.js";
 
 const QUIET = {scroll: false};                               // moving the cursor shouldn't move the page
 const touch = matchMedia("(hover: none)").matches, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -46,11 +50,17 @@ const touch = matchMedia("(hover: none)").matches, still = matchMedia("(prefers-
 /** what ran, for the playback. A lesson that adds something to their code takes it back out here. */
 const played = (session, code, lesson = session.lesson) => lesson?.unshift ? lesson.unshift(session.rt.trace, code) : session.rt.trace;
 
+// The 3D motors that are open right now, oldest first: how to close each one -> is it near the screen? Every one takes a lot of memory and
+// phones run out, so only the last few stay open. The others come back when they're scrolled to.
+const open3D = new Map(), MOST_3D = 3;
+
 /** Fills in one <div class="basics" data-lesson="..."> on the page. next(): goes to the one after it. */
 function startLesson(home, lesson, next) {
   home.append(document.getElementById("lesson-template").content.cloneNode(true));
   const $ = name => home.querySelector("." + name), {steps} = lesson;
   for (const s of ["picture", "motors"]) $(s).hidden = s !== lesson.stage;
+  $("motors").classList.toggle("has-ds", !!lesson.telemetry);  // full height from the start, so nothing jumps when the 3D loads
+  $("motors").classList.toggle("has-road", !!lesson.graph);
   let stage = lesson.stage === "picture" ? pictureStage($("picture"), lesson) : null;
 
   // ---- running the code ----
@@ -110,8 +120,9 @@ function startLesson(home, lesson, next) {
   const follower = lesson.paced ? createFollower(editor.cm, $("run-note"), lesson.wrap("@@").indexOf("@@"), lesson.seconds) : null;
   if (lesson.rerun) {                                        // it stops by itself, so there's a button to watch it again
     $("run-bar").hidden = false;
-    $("run-one").hidden = true;
-    $("run-again").onclick = () => run();
+    for (const n of ["seek", "prev", "next"]) $("run-" + n).hidden = true;
+    playLabel($("run-play"), "Play again");
+    $("run-play").onclick = () => run();
   }
   function write(code) {                                       // puts code in and runs it right away
     if (session && code === editor.text()) return;
@@ -204,22 +215,32 @@ function startLesson(home, lesson, next) {
   ready = true;
 
   let loading = false;
+  function closeMotors() {
+    open3D.delete(closeMotors);
+    stage?.close();
+    stage = null;
+  }
   async function loadMotors() {                                // the 3D parts are big, so not until they scroll near them
+    if (!near || stage || loading) return;
     loading = true;
     const late = () => say("The motors didn't load. Try refreshing the page.", true);
     try {
       const {motorStage} = await import("./basics/motors.js");
-      stage = motorStage($("motors"), late, lesson);
-      stage.start(session, program);
+      if (!near) return;                                       // they've already scrolled past
+      for (const [close, isNear] of open3D) if (open3D.size >= MOST_3D && !isNear()) close();
+      stage = motorStage($("motors"), late, lesson, () => { closeMotors(); setTimeout(loadMotors, 1000); });
+      open3D.set(closeMotors, () => near);
       stage.open(steps[step]);
+      if (broken) stage.start(session, program); else run();   // from the start, so they don't miss it
     } catch (e) { console.error(e); late(); }
+    finally { loading = false; }
   }
 
   // ---- every frame ----
   let near = false, owed = 0, tick = 0;
   new IntersectionObserver(([e]) => {
     near = e.isIntersecting;
-    if (near && !stage && !loading) loadMotors();
+    if (near && !stage) setTimeout(loadMotors, 150);         // not the ones they're flying past
   }, {rootMargin: "300px 0px"}).observe(home);
 
   return {
@@ -257,7 +278,7 @@ addEventListener("pageshow", upNext);                        // they came back f
 
 // ---- the whole page ----
 const goTo = el => el?.scrollIntoView({behavior: still ? "auto" : "smooth", block: "start"});
-const homes = [...document.querySelectorAll("[data-lesson]")], all = [kinds, motors, ifs, stop, loops, joystick, methods, drive, debugging, robotbugs, telemetry, upstick, arrays, gears, classes, wheels, sleepy, timers, states, shooter, calc, inches, pidf, presets, recursion, branches, queues, plan, search, bigo, trees, order];
+const homes = [...document.querySelectorAll("[data-lesson]")], all = [kinds, motors, ifs, stop, loops, joystick, methods, drive, debugging, robotbugs, telemetry, upstick, arrays, gears, classes, wheels, sleepy, timers, states, shooter, calc, inches, pidf, presets, recursion, branches, queues, plan, search, bigo, sorting, merge, sortcost, trees, order, treework];
 const lessons = homes.map((home, i) => startLesson(home, all.find(l => l.id === home.dataset.lesson), () => goTo(homes[i + 1]?.closest(".lesson-block") || document.getElementById("parts"))));
 
 let last = 0, facing = null, checked = 0;

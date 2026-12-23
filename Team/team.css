@@ -523,7 +523,8 @@ main:has(> .team-section--posters) {
 /* the person is standing where the tag would go */
 #mark .banner-tag,
 #vanee .banner-tag,
-#snigdha .banner-tag { display: none; }
+#snigdha .banner-tag,
+#tristan .banner-tag { display: none; }
 
 /* where each person stands, so you can still read their name */
 #keaton .banner-cut { --tall: 98%; }
@@ -532,6 +533,7 @@ main:has(> .team-section--posters) {
 #vyom .banner-cut { --x: 21cqw; }
 #mark .banner-cut { --x: 17cqw; }
 #vanee .banner-cut { --tall: 88%; --x: 15cqw; }
+#tristan .banner-cut { --tall: 98%; --x: 6cqw; }
 
 /* short names sit to the left, or the person would cover the whole thing */
 #jay, #lin, #sidd, #jai { --go: -9cqw; --fit: 0.85; }
@@ -595,6 +597,7 @@ main:has(> .team-section--posters) {
 }
 
 #vanee { --aside: 29cqw; --go: -21cqw; --fit: 0.67; }
+#tristan { --aside: 22cqw; --go: -20cqw; --fit: 0.6; }
 
 @media (max-width: 1000px) {
   .banners {
@@ -634,6 +637,8 @@ main:has(> .team-section--posters) {
   .banner--frame { --go: -17cqw; --fit: 0.72; }
   .banner#vanee { --aside: 32cqw; --go: -24cqw; --fit: 0.52; }
   .banners #vanee .banner-cut { --tall: 62%; --x: 10cqw; }
+  .banner#tristan { --aside: 25cqw; --go: -21cqw; --fit: 0.54; }
+  .banners #tristan .banner-cut { --tall: 72%; --x: 5cqw; }
   .banners #rachel .banner-cut { --tall: 64%; }
   .banners #sidd .banner-cut { --x: 20cqw; }
   .banner#sidd { --go: -9cqw; --fit: 0.7; }

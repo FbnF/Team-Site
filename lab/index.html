@@ -167,6 +167,19 @@
       <div class="basics" data-lesson="bigo"></div>
     </section>
 
+    <section class="learn-shell lesson-block" aria-labelledby="sorting">
+      <h2 class="section-title" id="sorting">Sorting</h2>
+      <div class="basics" data-lesson="sorting"></div>
+    </section>
+    <section class="learn-shell lesson-block" aria-labelledby="merge">
+      <h2 class="section-title" id="merge">Merge sort</h2>
+      <div class="basics" data-lesson="merge"></div>
+    </section>
+    <section class="learn-shell lesson-block matters" aria-labelledby="sorting-matter">
+      <h2 id="sorting-matter">Why sorting matters</h2>
+      <div class="basics" data-lesson="sortcost"></div>
+    </section>
+
     <section class="learn-shell lesson-block" aria-labelledby="trees">
       <h2 class="section-title" id="trees">Search trees</h2>
       <div class="basics" data-lesson="trees"></div>
@@ -174,6 +187,11 @@
     <section class="learn-shell lesson-block matters" aria-labelledby="trees-matter">
       <h2 id="trees-matter">Why search trees matter</h2>
       <div class="basics" data-lesson="order"></div>
+    </section>
+
+    <section class="learn-shell lesson-block" aria-labelledby="trees-more">
+      <h2 class="section-title" id="trees-more">More with search trees</h2>
+      <div class="basics" data-lesson="treework"></div>
     </section>
 
     <template id="lesson-template">
@@ -198,7 +216,7 @@
         </div>
         <div class="basics-code">
           <textarea class="code" spellcheck="false" aria-label="Code"></textarea>
-          <div class="run-bar" hidden><p class="run-note" aria-hidden="true"></p><button class="run-again" type="button">Run it again</button><button class="run-one" type="button">Go line by line</button></div>
+          <div class="run-bar" hidden><p class="run-note" aria-hidden="true"></p><input class="run-seek" type="range" min="0" value="0" aria-label="Where it is in the code"><button class="run-prev" type="button" aria-label="Previous line"><svg class="i-prev" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg><span>Previous</span></button><button class="run-play" type="button" data-shows="play"><svg class="i-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><svg class="i-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg><svg class="i-again" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 5V1L6 6l6 5V7a5.5 5.5 0 1 1-5.5 5.5h-2A7.5 7.5 0 1 0 12 5z"/></svg><span>Play</span></button><button class="run-next" type="button" aria-label="Next line"><span>Next</span><svg class="i-next" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button></div>
           <p class="msg" role="status"></p>
           <button class="again" type="button">Start over</button>
         </div>

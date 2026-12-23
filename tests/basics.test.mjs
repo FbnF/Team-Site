@@ -36,6 +36,10 @@ import queues from "../lab/js/basics/queues.js";
 import plan, {powers} from "../lab/js/basics/plan.js";
 import trees, {planting, run as grown} from "../lab/js/basics/trees.js";
 import order from "../lab/js/basics/order.js";
+import treework from "../lab/js/basics/treework.js";
+import sorting, {using} from "../lab/js/basics/sorting.js";
+import merge from "../lab/js/basics/merge.js";
+import sortcost from "../lab/js/basics/sortcost.js";
 import {shape, row, depth, sorted} from "../lab/js/basics/tree.js";
 import search, {wanting} from "../lab/js/basics/search.js";
 import bigo from "../lab/js/basics/bigo.js";
@@ -743,4 +747,43 @@ test("each search tree step says something true whatever they type", () => {
   assert.equal(depth(shape(look(order, lined).tree)), 7);
   assert.match(explain({message: "NullPointerException: at is null"}, 13, S[2].split("\n")), /no pile there to look at/);
   assert.match(explain({message: "NullPointerException: right is null"}, 26, S[4].split("\n")), /right is null, so there's no pile there yet/);
+});
+
+test("each sorting, merge sort and tree step says something true whatever they type", () => {
+  const look = (L, code) => { const b = build(L.wrap(code), {trace: true}); if (!b.ok) return {code, error: b.errors[0].message, values: {}}; const r = runHeadless(b, {scene: L.scene, dur: 0.1}); return {...L.now(r.session, code), ...(r.error ? {error: r.error.message} : {}), stuck: !r.error && !!L.stuck(r.session, code)}; };
+  const [swap, small, select, mine] = sorting.steps.map(s => s.start), [two, whole, half] = merge.steps.map(s => s.start), [ends, count, height] = treework.steps.map(s => s.start);
+  const piles2 = (...l) => `int[] piles = {7, 3};\n${l.join("\n")}\n`, write = text => mine.replace("    }\n\n}", `    }\n${text}\n}`), cond = c => two.replace("left[a] < right[b]", c), right = l => half.replace("sort(lo, mid);\n\n", `sort(lo, mid);\n${l}\n`);
+  const SWAP = "int temp = piles[i];\npiles[i] = piles[small];\npiles[small] = temp;", FULL = "b == right.length || a < left.length && left[a] < right[b]", side = t => count.replace("        }\n\n        return", `        }\n${t}\n        return`), more = l => height.replace("top.add(1);", `top.add(1);\n    ${l}`);
+  const COUNT = "if (right != null) {\ntotal = total + right.count();\n}";
+  for (const [L, i, code, want] of [
+    [sorting, 0, swap, /the 7 is gone/], [sorting, 0, piles2("int temp = piles[0];", "piles[0] = piles[1];", "piles[1] = temp;"), true], [sorting, 0, piles2("int temp = piles[1];", "piles[1] = piles[0];", "piles[0] = temp;"), true],
+    [sorting, 0, piles2("int temp = piles[0];", "piles[0] = piles[1];", "piles[1] = piles[0];"), /7 is safe in/], [sorting, 0, piles2("piles[0] = piles[1];", "int temp = piles[0];", "piles[1] = temp;"), /has to come first/],
+    [sorting, 0, piles2("int temp = piles[1];", "piles[0] = piles[1];", "piles[1] = temp;"), /isn't the one that gets lost/], [sorting, 0, piles2("piles[0] = 3;", "piles[1] = 7;"), /you typed the numbers/], [sorting, 0, "int[] piles = {3, 7};\n", /Leave the piles at 7 and 3/],
+    [sorting, 1, small, /find the smallest pile/], [sorting, 1, using(small, [5, 2, 0, 1]), true], [sorting, 1, using(small, [5, 2, 8, 0]), /smallest is 0, at <code>piles\[3\]/], [sorting, 1, using(small, [5, 2, 0, 1]).replace("< piles[small]", "> piles[small]"), /doesn't always find/],
+    [sorting, 2, select, /you can sort/], [sorting, 2, using(select, [5, 2, 8, 1, 3]), true], [sorting, 2, using(select, [4, 4, 1]), /in order: 1, 4, 4/], [sorting, 2, using(select, [5, 2, 8, 1, 3]).replace("small = j;", "small = i;"), /doesn't always end up in order/],
+    [sorting, 3, mine, /never moves it/], [sorting, 3, write(SWAP), true], [sorting, 3, using(write(SWAP), [9, 1]), true], [sorting, 3, write("int t = piles[small];\npiles[small] = piles[i];\npiles[i] = t;"), true],
+    [sorting, 3, write("piles[i] = piles[small];\npiles[small] = piles[i];"), /writes over/], [sorting, 3, write("int temp = piles[small];\npiles[i] = piles[small];\npiles[small] = temp;"), /pile got lost/], [sorting, 3, `${mine}\n// done`, /never moves it/],
+    [merge, 0, two, /it crashes/], [merge, 0, cond(FULL), true], [merge, 0, cond("b >= right.length || (a < left.length && left[a] <= right[b])"), true], [merge, 0, cond("left[a] < right[b] && a < left.length"), /checks the left side/],
+    [merge, 0, cond("a < left.length && left[a] < right[b]").replace("1, 3, 9", "1, 3, 4"), /right row can run out too/], [merge, 0, cond("b == right.length || left[a] < right[b]"), /left row can run out too/], [merge, 0, cond("a < left.length && left[a] < right[b]"), /but not for 7, 8 and 1, 2, 3/], [merge, 0, cond(FULL).replace("2, 5, 8", "8, 2, 5"), /have to be in order/],
+    [merge, 1, whole, /already in order/], [merge, 1, using(whole, [5, 2, 8, 1, 3]), true], [merge, 1, using(whole, [2, 1]), /in order: 1, 2/], [merge, 1, using(whole, [5, 2, 8, 1, 3]).replace("sort(lo, mid);", ""), /doesn't always/],
+    [merge, 2, half, /only wrote the first half/], [merge, 2, right("sort(mid + 1, hi);"), true], [merge, 2, using(right("sort(mid + 1, hi);"), [3, 3, 1]), true], [merge, 2, right("sort(mid, hi);"), /same piles forever/], [merge, 2, right("sort(lo, hi);"), /never gets any smaller/],
+    [merge, 2, right("sort(lo, mid);"), /missing line is/], [merge, 2, half.replace("merge(lo, mid, hi);\n", "merge(lo, mid, hi);\nsort(mid + 1, hi);\n"), /too late/],
+    [sortcost, 0, sortcost.steps[0].start.replace("= 8", "= 100"), true], [sortcost, 0, sortcost.steps[0].start.replace("= 8", "= 10"), /10 piles takes 45 checks/], [sortcost, 1, sortcost.steps[1].start.replace("= 8", "= 100"), true], [sortcost, 1, sortcost.steps[1].start.replace("= 8", "= 16"), /takes about 64/],
+    [treework, 0, ends, /find the smallest pile/], [treework, 0, ends.replaceAll("at.left", "at.right"), true], [treework, 0, ends.replace("at.left != null", "at.right != null"), /Change both/], [treework, 0, ends.replace("at = at.left", "at = at.right"), /Change both/],
+    [treework, 1, count, /nobody wrote the right side/], [treework, 1, side(COUNT), true], [treework, 1, side("total = total + right.count();"), /can't ask <code>null/], [treework, 1, side("if (right != null) {\ntotal = right.count();\n}"), /replaces the total/],
+    [treework, 1, side("if (left != null) {\ntotal = total + left.count();\n}"), /left side twice/], [treework, 1, count.replace("int total = 1", "int total = 3"), /nobody wrote/],
+    [treework, 2, height, /3 tall/], [treework, 2, more("top.add(0);"), true], [treework, 2, more("top.add(2);"), true], [treework, 2, more("top.add(9);"), /5 piles, and it's 3 tall/], [treework, 2, more("top.add(0);\n    top.add(-1);"), /5 tall. Take some out/],
+    [treework, 2, height.replace("top.height();", "top.height();\n    top.add(0);"), /after it measured/], [treework, 2, more("top.add(0);").replace("+ 1;", "+ 2;"), /doesn't get the right answer/]
+  ]) {
+    const s = L.steps[i], now = look(L, code), {good, html} = respond(s, now, {stuck: now.stuck});
+    if (want === true) assert.ok(good, `${s.title}: ${html} ${now.error || ""}\n${code}`); else { assert.ok(!good, `${s.title}\n${code}`); assert.match(html, want, `${s.title}\n${code}`); }
+  }
+  const [a, b, c] = SWAP.split("\n"), next = t => sorting.steps[3].coach(write(t))?.[1];
+  assert.deepEqual([next(""), next(a), next(`${a}\n${b}`), next(SWAP), next("int t = 1;\npiles[i] = 2;")], [`Type ${a}`, `Under this, type ${b}`, `Under this, type ${c}`, undefined, undefined]);
+  const then = t => treework.steps[1].coach(side(t))?.[1];
+  assert.deepEqual([then(""), then("if (right != null) {\n\n}"), then("if (right != null) {\ntotal = total + right.count();"), then(COUNT)], ["Type if (right != null) {", "Under this, type total = total + right.count();", "Under this, type }", undefined]);
+  // a method that calls itself has its own copy of each variable, so the notes have to use the right one
+  const T = side(COUNT), run = runHeadless(build(treework.wrap(T), {trace: true}), {scene: treework.scene, dur: 0.1}), off = treework.wrap("@@").indexOf("@@");
+  const events = follow(treework.unshift(run.session.rt.trace, T).filter(e => e.from >= off && e.to <= off + T.length).map(e => ({...e, from: e.from - off, to: e.to - off})), T);
+  assert.deepEqual(events.map((e, i) => describe(e, T, e.before || events[i - 1]?.vars)).filter(t => /^total goes/.test(t)), ["total goes from 1 to 2.", "total goes from 1 to 3.", "total goes from 1 to 2.", "total goes from 3 to 5."]);
 });

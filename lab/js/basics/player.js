@@ -70,6 +70,10 @@ export function describe(e, source, before = [], first = true) {
     const [, side, op] = code.match(/^(left|right)\s*(==|!=)\s*null$/) || [];
     if (side) return `${e.ok === (op === "==") ? `There's no pile on the ${side}` : `There's a pile on the ${side}`}, so it ${e.ok ? "runs" : "skips"} the part inside.`;
   }
+  if (e.tree && e.kind === "check") {                         // is there still a pile on that side of the one it's at?
+    const [, side, op] = code.match(/^at\s*\.\s*(left|right)\s*(==|!=)\s*null$/) || [], pile = fields(now.at)?.balls;
+    if (side && pile) return `There's ${e.ok === (op === "!=") ? "a" : "no"} pile on the ${side} of ${pile}, so ${e.ok ? "it keeps going." : "the loop stops."}`;
+  }
   if (e.kind === "check" || e.kind === "if") {
     const item = (w, k) => { const list = /^\{.*\}$/.test(now[w] || "") ? now[w].slice(1, -1).split(", ") : null, at = /^\d+$/.test(k) ? +k : +now[k]; return list && Number.isInteger(at) && at >= 0 && at < list.length ? list[at] : null; };
     const filled = code.replace(/\b(\w+)\s*\[\s*(\w+)\s*\]/g, (all, w, k) => item(w, k) ?? all).replace(/\b(\w+)\s*\.\s*(\w+)\b(?!\s*\()/g, (all, w, f) => fields(now[w])?.[f] ?? all).replace(/\b(\w+)\s*\.\s*length\b/g, (all, w) => /^\{/.test(now[w] || "") ? String(count(now[w])) : all).replace(/"[^"]*"|\b[A-Za-z_]\w*\b(?!\s*\()/g, w => Object.hasOwn(now, w) && !fields(now[w]) ? now[w] : w);
@@ -134,7 +138,15 @@ export function pace(i, count, endless) {
 /** Marks each piece with the line waiting for it to come back (e.back), and what's in the objects (see inObjects). */
 export function follow(events, source) {
   const back = callers();
-  for (const e of events) e.back = back(e);
+  const mine = [];                                           // the variables each waiting method had, since a method that calls itself has its own copy of each one
+  for (const e of events) {
+    e.back = back(e);
+    if (!e.tree) continue;
+    if (e.kind === "enter") mine.push([]);
+    e.before = mine.at(-1);
+    if (mine.length && e.kind !== "enter") mine[mine.length - 1] = e.vars;
+    if (e.kind === "leave" || e.kind === "return") mine.pop();
+  }
   if (!events.some(e => e.tree)) inObjects(events, source);      // tree.js already worked it out
   return events;
 }
@@ -160,9 +172,16 @@ function inObjects(events, source) {
   }
 }
 
+/** Changes what the play button says, and its picture. */
+export function playLabel(button, say) {
+  if (button.lastElementChild.textContent === say) return;
+  button.lastElementChild.textContent = say;
+  button.dataset.shows = say === "Pause" ? "pause" : say === "Play" ? "play" : "again";
+}
+
 export function createPlayer(cm, bar, offset) {
-  const note = bar.querySelector(".run-note"), one = bar.querySelector(".run-one"), again = bar.querySelector(".run-again");
-  let events = [], cut = false, source = "", endless = false, crashed = 0, i = -1, clock = 0, auto = true, ended = true, mark = null, wait = null, around = [], seen = false;
+  const [note, prev, play, next, seek] = ["note", "prev", "play", "next", "seek"].map(n => bar.querySelector(".run-" + n));
+  let events = [], cut = false, source = "", endless = false, crashed = 0, i = -1, clock = 0, auto = true, ended = true, mark = null, wait = null, around = [], seen = false, far = -1, off = true;
   bar.hidden = false;
 
   const clear = () => { mark?.clear(); wait?.clear(); mark = wait = null; };
@@ -180,7 +199,7 @@ export function createPlayer(cm, bar, offset) {
     }
     light([e.from, e.to], e.ok === false ? "running no" : "running");
     if (e.back && mark) wait = cm.markText(cm.posFromIndex(e.back[0]), cm.posFromIndex(e.back[1]), WAITING);
-    note.textContent = describe(e, source, events[i - 1]?.vars, around[i].n <= 1 && !(e.ok === false && around[i].n));
+    note.textContent = describe(e, source, e.before || events[i - 1]?.vars, around[i].first);
   }
   function finish() {
     ended = true;
@@ -197,14 +216,44 @@ export function createPlayer(cm, bar, offset) {
   }
   /** a long loop speeds up, but calls that aren't in a loop, like recursion, stay slow enough to follow, unless there are hundreds */
   const speed = k => around[k]?.loop || events.length > 120 ? pace(k, events.length, endless) : Math.max(0.7, pace(k, events.length, endless));
-  function next() { if (i + 1 >= events.length) { seen = true; return finish(); } i++; show(); }
-  function rewind(on) { i = -1; clock = 0.4; ended = !events.length; auto = on; clear(); note.textContent = ""; label(); }
+  function forward() {
+    if (i + 1 >= events.length) { seen ||= far >= i; return finish(); }
+    if (++i === far + 1) far = i;
+    show();
+  }
+  function rewind(on) { i = far = -1; clock = 0.4; ended = !events.length; off = false; auto = on; clear(); note.textContent = ""; label(); }
   const watching = () => !ended && auto && !(endless && i > SLOW + 36);
-  function label() { const say = watching() ? "Skip to the end" : "Run it again"; if (again.textContent !== say) again.textContent = say; }
-  function skip() { if (!endless) return finish(); i = Math.min(events.length - 1, SLOW + 37); clock = 0; show(); }
+  /** Makes the buttons match what's happening. off: they changed the code, so there's nothing to go back through until it runs again. */
+  function label() {
+    const none = !events.length || cm.getValue() !== source, going = !ended && auto;
+    playLabel(play, none || off ? "Play" : ended ? "Play again" : going ? "Pause" : "Play");
+    play.disabled = next.disabled = seek.disabled = none;
+    prev.disabled = none || off || !ended && i <= 0;
+    seek.max = events.length;                                // 0 is before the first piece, and the last spot is when it's done
+    seek.value = off ? 0 : ended ? events.length : i + 1;
+    seek.style.setProperty("--at", `${events.length ? seek.value / events.length * 100 : 0}%`);
+    seek.setAttribute("aria-valuetext", note.textContent || "Before the first line");
+  }
+  /** stops on piece k and stays there */
+  function jump(k) {
+    auto = ended = off = false;
+    i = Math.max(0, Math.min(k, events.length - 1));
+    if (i === far + 1) far = i;
+    show();
+  }
 
-  again.addEventListener("click", () => { if (watching()) skip(); else rewind(true); label(); });
-  one.addEventListener("click", () => { if (ended) rewind(false); auto = false; if (events.length) next(); label(); });
+  play.addEventListener("click", () => {
+    if (ended || off) rewind(true);
+    else { auto = !auto; clock = auto ? 0.2 : 0; if (i >= 0) show(); }
+    label();
+  });
+  next.addEventListener("click", () => { if (ended || off) rewind(false); auto = false; forward(); label(); });       // from the end, it starts at the top again
+  prev.addEventListener("click", () => { jump(ended ? events.length - 1 : i - 1); label(); });
+  seek.addEventListener("input", () => {
+    const k = +seek.value - 1;
+    if (k === events.length - 1 && !endless) { i = k; off = false; auto = false; finish(); } else jump(k);
+    label();
+  });
   return {
     /** crashed: the line it stopped on with an error, counting from 1, or 0 */
     start(trace, code, stuck, crashed_ = 0) {
@@ -213,14 +262,20 @@ export function createPlayer(cm, bar, offset) {
       let n = 0, loop = null;
       seen = false;
       follow(events, code);
-      around = events.map(e => { if (e.loop) { loop = e.loop; if (e.ok) n++; } return {n, loop}; });
+      const turns = new Map();                              // how many times around each loop since Java last got to it. A loop inside a loop starts over.
+      around = events.map(e => {
+        let first = true;
+        if (e.loop) { loop = e.loop; if (e.ok) n++; const k = loop.join(), t = turns.get(k) || 0; first = !t; turns.set(k, e.ok ? t + 1 : 0); }
+        if (e.kind === "break" && loop) turns.delete(loop.join());
+        return {n, loop, first};
+      });
       rewind(true);
     },
     /** they're changing the code, so what's lit up doesn't match anymore */
-    stop() { ended = true; clear(); note.textContent = ""; label(); },
+    stop() { ended = off = true; clear(); note.textContent = ""; label(); },
     tick(dt) {
       if (ended || !auto) return;
-      for (clock -= dt; clock <= 0 && !ended; clock += speed(i)) next();
+      for (clock -= dt; clock <= 0 && !ended; clock += speed(i)) forward();
       label();
     },
     get endless() { return endless; },
@@ -228,7 +283,7 @@ export function createPlayer(cm, bar, offset) {
     get seen() { return seen; },
     /** is it still on its way to the end? One that never ends only counts for the first few seconds. */
     get playing() { return watching(); },
-    get busy() { return !ended && !(endless && auto && !watching()); },
+    get busy() { return !ended && !(endless && i > SLOW + 36); },
     /** what `name` was set to each time around, so far */
     rounds(name) {
       const sets = new RegExp(`^(?:\\+\\+|--)?\\s*${name}\\b`);
@@ -256,7 +311,7 @@ export function createPlayer(cm, bar, offset) {
     },
     /** the variables at this moment, or null when it's done */
     view() {
-      if (ended && !endless) return null;
+      if (ended && !endless && (!crashed || off)) return null;     // after a crash, it stays how it was when it stopped
       const vars = events[i]?.seen || events[i]?.vars || [];
       return {boxes: vars, values: Object.fromEntries(vars.map(v => [v.name, v.value])), ...(events[i]?.tree ? {tree: events[i].tree} : {})};
     }
