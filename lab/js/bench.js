@@ -306,14 +306,15 @@ export function createBench(el, {make, onChange, allowed, onError, robot = false
     gliding = controls.target.distanceTo(at) > 0.3 || Math.abs(camera.position.distanceTo(controls.target) - far) > 0.5 || (want && d.angleTo(want) > 0.01);
     redraw();
   }
-  new ResizeObserver(() => {
+  const sized = new ResizeObserver(() => {
     const w = el.clientWidth, h = el.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     glide(1);
-  }).observe(el);
+  });
+  sized.observe(el);
 
   const hub = controlHub(), pack = battery(batteryZ);
   stage.add(hub, pack);
@@ -783,11 +784,12 @@ export function createBench(el, {make, onChange, allowed, onError, robot = false
   };
   canvas.addEventListener("pointerup", drop);
   canvas.addEventListener("pointerleave", () => { hover = null; });
-  addEventListener("keydown", e => {                // R turns the part under the pointer, or the one being dragged
+  const onKey = e => {                              // R turns the part under the pointer, or the one being dragged
     if (e.key.toLowerCase() !== "r" || e.metaKey || e.ctrlKey || e.target.closest?.("input, textarea, select, .CodeMirror")) return;
     const item = movable(hand) || hover;
     if (item && (robot || item.turns) && allowed()) { e.preventDefault(); turn(item); }
-  });
+  };
+  addEventListener("keydown", onKey);
   canvas.addEventListener("pointercancel", drop);
 
   return {
@@ -797,6 +799,18 @@ export function createBench(el, {make, onChange, allowed, onError, robot = false
     get busy() { return !!hand; },
     /** the part being dragged right now */
     get held() { return hand ? movable(hand) || null : null; },
+    /** Takes the bench off the page and gives back the memory it used. A phone only has room for a few of these at once. */
+    close() {
+      sized.disconnect();
+      removeEventListener("keydown", onKey);
+      controls.dispose();
+      canvas.remove();
+      tag.remove();
+      tool.remove();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.width = canvas.height = 0;
+    },
     live: () => wiring.battery === "power",
     /** point("motor1.plug", "m0") circles the plug and motor port 0. point() clears it. */
     point(k, id) { target = k ? {k, id} : null; point(); },

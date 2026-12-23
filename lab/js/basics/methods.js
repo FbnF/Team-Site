@@ -105,7 +105,7 @@ const steps = [
   },
   {
     title: "Watch it run", start: WALK, watch: true,
-    text: "Java doesn't run this from top to bottom. It jumps around. Press <b>Go line by line</b> and follow the highlight. The dashed box is the line Java has to come back to.",
+    text: "Java doesn't run this from top to bottom. It jumps around. Press <b>Next</b> under the code to go one line at a time, and follow the highlight. The dashed box is the line Java has to come back to.",
     point: now => !now.error && !now.seen && ["walk", "Press this"],
     done: now => !now.error && now.seen && calls(now.code, "addBall") > 0 && written(now.code).includes("addBall"),
     holds: now => !now.error,

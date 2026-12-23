@@ -52,12 +52,12 @@ const steps = [
   },
   {
     title: "No red, but it's wrong", watch: true, start: main("int balls = 0;", "    for (int i = 0; i <= 3; i++) {\n        balls = balls + 1;\n    }"),
-    text: "This should make 3 balls, but it makes 4. There's no red because Java can run it just fine. It doesn't know you wanted 3. A mistake like that is called a bug. Go line by line and watch <code>i</code>. When should the loop have stopped?",
+    text: "This should make 3 balls, but it makes 4. There's no red because Java can run it just fine. It doesn't know you wanted 3. A mistake like that is called a bug. Press <b>Next</b> under the code to go one line at a time, and watch <code>i</code>. When should the loop have stopped?",
     point: (now, ok) => !ok && !now.error && (!now.seen ? ["walk", "Press this and watch i"] : [/\bfor\s*\([^;]*;\s*(i\s*<=\s*3)\s*;/, "It still runs when i is 3"]),
     done: now => !now.error && now.values.balls === "3" && zero(now.code) && /\b(for|while)\b/.test(now.code),
     needs: ["balls"],
     oops: now => !now.error && (now.values.balls === "3" ? !zero(now.code) ? "That's 3, but <code>balls</code> has to start at 0. Fix the loop instead." : "That's 3, but the loop is gone. Put it back and fix it." : now.values.balls !== "4" && `Now you have ${count(now)}. You want 3.`),
-    end: "<code>i</code> went 0, 1, 2, 3. That's 4 times around, because it started at 0. When there's no red, go line by line and look for the first thing that isn't what you expected."
+    end: "<code>i</code> went 0, 1, 2, 3. That's 4 times around, because it started at 0. When there's no red, go one line at a time and look for the first thing that isn't what you expected."
   },
   {
     title: "Which part is it?", start: THREE,

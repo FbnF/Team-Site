@@ -591,8 +591,8 @@ class Compiler {
   }
   /** At runtime, gives [{name, kind, value}] for the class's own variables and then the ones in this method. */
   inside() {
-    const names = this.m.scopes.flatMap(s => [...s]), fields = [...this.ci.fields].filter(([, f]) => !f.st && (PRIMS.has(f.t) || f.t === "String"));
-    return r => [...fields.filter(([name]) => r.t?.f && name in r.t.f).map(([name, f]) => ({name, kind: f.t, value: str(r.t.f[name], f.t)})),
+    const names = this.m.scopes.flatMap(s => [...s]), fields = [...this.ci.fields].filter(([, f]) => !f.st && (PRIMS.has(f.t.replace("[]", "")) || f.t === "String"));
+    return r => [...fields.filter(([name]) => r.t?.f && name in r.t.f).map(([name, f]) => ({name, kind: f.t, value: listed(r.t.f[name], f.t)})),
       ...names.filter(([, {slot}]) => r.l[slot] !== undefined).map(([name, {slot, t}]) => ({name, kind: t, value: listed(r.l[slot], t), ...(r.l[slot]?.id ? {id: r.l[slot].id} : {})}))];
   }
   st0(s) {

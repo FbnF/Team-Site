@@ -11,6 +11,8 @@ import {V, RED, BLACK, HUB, paint, block, decal, controlHub, battery} from "./be
 import {SPLINE_Y, HUB_Y, PITCH} from "./claw.js";
 import {BALL_R, WHEEL_R, WHEEL_W, WHEEL_Y, FLY_R, FLY_W, MOTOR} from "./shooter.js";
 
+THREE.Cache.enabled = true;                                 // every motor is the same file, so only download it once
+
 // what's in the bin, in order. Blocks come in four colors.
 // ---- robot build parts. Each is built pointing along +x; the frame's seat turns it into place. ----
 const ALU = 0xb9bdc1, TURN_Q = Math.PI / 4;

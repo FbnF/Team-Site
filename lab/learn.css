@@ -46,10 +46,21 @@
 .CodeMirror .waiting-end { margin-right: -4px; padding-right: 2px; border-right-width: 2px; }
 .CodeMirror .running.no { background: #b4472c; }
 .CodeMirror .running-all { background: #17929b66; }
-.run-bar { display: grid; grid-template-columns: auto auto 1fr; gap: .5rem; padding: 0 1.6rem .4rem; }
+.run-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 9rem)); gap: .3rem .5rem; padding: 0 1.6rem .4rem; }
 .run-note { grid-column: 1 / -1; min-height: 1.7rem; margin: 0; color: #fff; font-size: 1.05rem; line-height: 1.6; }
-.run-bar button { min-height: 40px; padding: 0 .9rem; border: 1px solid #5c6468; border-radius: 4px; background: none; color: #d5dade; font: inherit; font-size: .9rem; cursor: pointer; }
-.run-bar button:hover { background: #3c3f41; }
+.run-bar button { display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: 0 .4rem; border: 1px solid #5c6468; border-radius: 4px; background: none; color: #d5dade; font: inherit; font-size: .95rem; white-space: nowrap; cursor: pointer; }
+.run-bar svg { flex: none; width: 16px; height: 16px; }
+.run-bar button:hover:not(:disabled) { background: #3c3f41; }
+.run-bar button:disabled { opacity: .4; cursor: default; }
+.run-bar .run-play { border-color: #2aa79c; background: #2aa79c; color: #10211f; font-weight: 700; }
+.run-bar .run-play:hover:not(:disabled) { background: #3dbdb1; }
+.run-bar :is(button, input)[hidden], .run-play svg { display: none; }
+.run-play[data-shows="play"] .i-play, .run-play[data-shows="pause"] .i-pause, .run-play[data-shows="again"] .i-again { display: block; }
+/* how far through the code it is. They can drag it. */
+.run-seek { --at: 0%; grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 32px; margin: 0; background: linear-gradient(to right, #2aa79c var(--at), #5c6468 var(--at)) center / 100% 4px no-repeat; cursor: pointer; touch-action: pan-y; }
+.run-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; }
+.run-seek::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; }
+.run-seek:disabled { opacity: .4; cursor: default; }
 .msg { min-height: 1.6rem; margin: 0; padding: 0 1.6rem; font-size: .95rem; line-height: 1.5; color: #d0d5d9; }
 .msg.err { color: #ffd34d; }
 .again { align-self: flex-start; min-height: 44px; margin: auto .8rem .3rem; padding: 0 .8rem; border: 0; background: none; color: #a4adb2; font: inherit; font-size: .9rem; cursor: pointer; }
@@ -294,7 +305,7 @@ canvas.pic-juggler:not(#x) { position: absolute; inset: 0; width: 100% !importan
   .basics-ds b { padding: 0 1.4rem 0 .6rem; }
   .basics-stage:has(.drive-stick:not([hidden])) .basics-ds { left: 7.4rem; }
   .has-ds .drive-stick { bottom: 1.2rem; }
-  .basics-motors:has(.basics-graph) { height: auto; }
+  .basics-motors.has-road { height: auto; min-height: 595px; }   /* as tall as it gets with the graph in it */
   .basics-motors.has-road { padding: .6rem; gap: .6rem; }
   .basics-road { flex-basis: 10.5rem; }
   .basics-road .lane, .basics-road .tiles, .basics-road .ruler { left: 2.2rem; right: 1.4rem; }
@@ -344,3 +355,6 @@ canvas.pic-juggler:not(#x) { position: absolute; inset: 0; width: 100% !importan
   .part-cards .up-next span { font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .part-cards img, .pic-ball, .pic-scene::after, .pic-light i, .pic-roll .wheel { transition: none; } .pic-tree .new circle { animation: none; } .pile-balls .pic-ball.drop, .pile-balls .pic-ball.leave { animation: none; } }
+@media (max-width: 370px) { .run-bar button { gap: .25rem; padding: 0 .2rem; font-size: .82rem; } }
+/* the buttons stay on the screen while the code is longer than it, so they can press Next and see the picture change */
+@media (min-height: 560px) { .run-bar:not([hidden]) { position: sticky; bottom: 0; z-index: 4; background: #2b2b2b; padding-top: .4rem; padding-bottom: calc(.5rem + env(safe-area-inset-bottom)); } }

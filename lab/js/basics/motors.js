@@ -87,7 +87,9 @@ function road(el) {
   };
 }
 
-export function motorStage(el, onError, lesson) {
+/** onLost(): the phone ran out of room and took the picture away. */
+export function motorStage(el, onError, lesson, onLost) {
+  const before = new Set(el.children);
   const bench = createBench(el, {make, allowed: () => false, onChange() {}, onError});
   const world = createWorld(bench, defaultConfig({motor: MOTORS}));
   bench.connect("battery", "power");
@@ -99,9 +101,16 @@ export function motorStage(el, onError, lesson) {
   if (ds) { ds.hidden = false; el.classList.add("has-ds"); }
   const graph = lesson.graph ? chart(el, lesson.joystick) : null, floor = lesson.graph ? road(el) : null;
   if (floor) el.classList.add("has-road");
+  const lost = () => onLost();
+  bench.canvas.addEventListener("webglcontextlost", lost);
   let fixed = NaN;                                             // the target in the code, when the code doesn't send one
   return {
     bench, world,
+    close() {                                                // the box stays the same height, so the page doesn't jump
+      bench.canvas.removeEventListener("webglcontextlost", lost);
+      bench.close();
+      for (const c of [...el.children]) if (!before.has(c)) c.remove();
+    },
     open(step) {
       const n = step.two ? 2 : 1, on = () => world.of("motor").length;
       while (on() < n) {
