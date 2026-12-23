@@ -189,6 +189,22 @@ export function explain({message, hint}, n, lines) {
   if (unset) { const kind = code.match(new RegExp(`\\b([A-Z]\\w*)\\s+${unset}\\s*;`))?.[1]; return at(n, `${unset} doesn't have anything in it yet${kind ? `. Make one with new: ${kind} ${unset} = new ${kind}();` : ""}`); }
   const build = message.match(/^method ([A-Z]\w*) cannot be applied to given types/)?.[1];
   if (build) return at(n, `What's in the ( ) after new ${build} doesn't match the constructor. Look at ${build}( ) in the class to see what it needs`);
+  const [, listed, does] = text.match(/\b(\w+)\s*\.\s*(get|set|remove|add)\s*\(/) || [];
+  if (/^IndexOutOfBounds/.test(message) && listed) {
+    const [, k, n_] = message.match(/Index (-?\d+) out of bounds for length (\d+)/);
+    return at(n, +n_ === 0 ? `${listed} is empty, so there's nothing in it to ${does === "remove" ? "take out" : does}` : `There's no number ${k} in ${listed}. It has ${n_} thing${+n_ === 1 ? "" : "s"} in it, ${+n_ === 1 ? "and that one is number 0" : `numbered 0 to ${n_ - 1}`}`);
+  }
+  if (/ArrayList/.test(message) || /\bArrayList\b/.test(text)) {   // mixing up a list and an array, mostly
+    const [, name, spot, set] = text.match(/\b(\w+)\s*\[\s*([^\]]*?)\s*\]\s*(=(?!=))?/) || [];
+    if (/array required/.test(message) && name) return at(n, `[ ] only works on arrays. ${name} is an ArrayList, so ${set ? `change what's in it with ${name}.set(${spot}, ...)` : `use ${name}.get(${spot})`}`);
+    const of = text.match(/\b(\w+)\s*\.\s*(?:length|size)\b/)?.[1];
+    if (/variable (length|size)\b/.test(message) && of) return at(n, `${/length/.test(message) ? "An ArrayList doesn't have length" : "size needs ( ) after it"}. Use ${of}.size()`);
+    const plain = message.match(/required a class, found (\w+)/)?.[1], big = {int: "Integer", double: "Double", boolean: "Boolean"}[plain];
+    if (big) return at(n, `An ArrayList can't have ${plain} inside the < >. Use ${big}`);
+    if (/method add .*cannot be applied/.test(message)) return at(n, /got \(int\)/.test(hint) ? "This list is for numbers with a decimal point, so write it like 1.0 instead of 1" : /got \(double\)/.test(hint) ? "This list is for whole numbers, so it can't have a decimal point" : "Put one thing in the ( ), the one you want to add, and it has to be the kind that's in the < >");
+    if (/method set .*cannot be applied/.test(message)) return at(n, "set needs two things in the ( ): which number to change, then what to change it to");
+    if (/method (get|remove) .*cannot be applied/.test(message)) return at(n, `${message.match(/method (\w+)/)[1]} needs one thing in the ( ): which number it is`);
+  }
   const [, index, size] = message.match(/Index (-?\d+) out of bounds for length (\d+)/) || [];
   if (index !== undefined) {
     const name = text.match(/\b(\w+)\s*\[/)?.[1] || "This array";

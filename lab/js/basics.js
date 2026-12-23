@@ -29,6 +29,8 @@ import recursion from "./basics/recursion.js";
 import branches from "./basics/branches.js";
 import queues from "./basics/queues.js";
 import plan from "./basics/plan.js";
+import lists from "./basics/lists.js";
+import tags from "./basics/tags.js";
 import search from "./basics/search.js";
 import bigo from "./basics/bigo.js";
 import sorting from "./basics/sorting.js";
@@ -278,7 +280,7 @@ addEventListener("pageshow", upNext);                        // they came back f
 
 // ---- the whole page ----
 const goTo = el => el?.scrollIntoView({behavior: still ? "auto" : "smooth", block: "start"});
-const homes = [...document.querySelectorAll("[data-lesson]")], all = [kinds, motors, ifs, stop, loops, joystick, methods, drive, debugging, robotbugs, telemetry, upstick, arrays, gears, classes, wheels, sleepy, timers, states, shooter, calc, inches, pidf, presets, recursion, branches, queues, plan, search, bigo, sorting, merge, sortcost, trees, order, treework];
+const homes = [...document.querySelectorAll("[data-lesson]")], all = [kinds, motors, ifs, stop, loops, joystick, methods, drive, debugging, robotbugs, telemetry, upstick, arrays, gears, classes, wheels, sleepy, timers, states, shooter, calc, inches, pidf, presets, recursion, branches, queues, plan, lists, tags, search, bigo, sorting, merge, sortcost, trees, order, treework];
 const lessons = homes.map((home, i) => startLesson(home, all.find(l => l.id === home.dataset.lesson), () => goTo(homes[i + 1]?.closest(".lesson-block") || document.getElementById("parts"))));
 
 let last = 0, facing = null, checked = 0;

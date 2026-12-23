@@ -108,8 +108,8 @@ export class JStr {                                          // methods on Strin
 }
 class JList {
   constructor() { this.items = []; this.jtype = "ArrayList"; } chk(i) { if (i < 0 || i >= this.items.length) throw new RunError("IndexOutOfBoundsException", `Index ${i} out of bounds for length ${this.items.length}`); }
-  add(a, b) { if (b === undefined) this.items.push(a); else this.items.splice(a, 0, b); return true; } get(i) { this.chk(i); return this.items[i]; } set(i, v) { this.chk(i); const o = this.items[i]; this.items[i] = v; return o; } remove(i) { this.chk(i); return this.items.splice(i, 1)[0]; }
-  size() { return this.items.length; } isEmpty() { return !this.items.length; } clear() { this.items = []; } contains(v) { return this.items.includes(v); } indexOf(v) { return this.items.indexOf(v); } toString() { return "[" + this.items.map(i => str(i)).join(", ") + "]"; }
+  add(a, b) { if (b === undefined) this.items.push(a); else { if (a !== this.items.length) this.chk(a); this.items.splice(a, 0, b); } return true; } get(i) { this.chk(i); return this.items[i]; } set(i, v) { this.chk(i); const o = this.items[i]; this.items[i] = v; return o; } remove(i) { this.chk(i); return this.items.splice(i, 1)[0]; }
+  size() { return this.items.length; } isEmpty() { return !this.items.length; } clear() { this.items = []; } contains(v) { return this.items.includes(v); } indexOf(v) { return this.items.indexOf(v); } toString() { return "[" + this.items.map(i => str(i, this.of)).join(", ") + "]"; }
 }
 /** a line of things for Queue and Deque: the front is items[0]. add/offer join the back; push, poll, pop and remove all use the front. */
 class JQueue {
@@ -119,7 +119,7 @@ class JQueue {
   poll() { return this.items.length ? this.items.shift() : null; } pollFirst() { return this.poll(); } pollLast() { return this.items.length ? this.items.pop() : null; }
   remove() { this.front("remove"); return this.items.shift(); } pop() { this.front("pop"); return this.items.shift(); } removeFirst() { this.front("removeFirst"); return this.items.shift(); } removeLast() { this.front("removeLast"); return this.items.pop(); }
   peek() { return this.items.length ? this.items[0] : null; } peekFirst() { return this.peek(); } peekLast() { return this.items.length ? this.items.at(-1) : null; } element() { return this.front("element"); } getFirst() { return this.front("getFirst"); } getLast() { this.front("getLast"); return this.items.at(-1); }
-  size() { return this.items.length; } isEmpty() { return !this.items.length; } clear() { this.items = []; } contains(v) { return this.items.includes(v); } toString() { return "[" + this.items.map(i => str(i)).join(", ") + "]"; }
+  size() { return this.items.length; } isEmpty() { return !this.items.length; } clear() { this.items = []; } contains(v) { return this.items.includes(v); } toString() { return "[" + this.items.map(i => str(i, this.of)).join(", ") + "]"; }
 }
 
 // ------------------------------------------------------------------ RoadRunner 1.0
