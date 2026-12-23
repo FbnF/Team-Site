@@ -41,6 +41,8 @@ import sorting, {using} from "../lab/js/basics/sorting.js";
 import merge from "../lab/js/basics/merge.js";
 import sortcost from "../lab/js/basics/sortcost.js";
 import {shape, row, depth, sorted} from "../lab/js/basics/tree.js";
+import lists, {using as filling} from "../lab/js/basics/lists.js";
+import tags from "../lab/js/basics/tags.js";
 import search, {wanting} from "../lab/js/basics/search.js";
 import bigo from "../lab/js/basics/bigo.js";
 import lesson, {wrap, steps, SCENE, HEAD_LINES} from "../lab/js/basics/variables.js";
@@ -786,4 +788,52 @@ test("each sorting, merge sort and tree step says something true whatever they t
   const T = side(COUNT), run = runHeadless(build(treework.wrap(T), {trace: true}), {scene: treework.scene, dur: 0.1}), off = treework.wrap("@@").indexOf("@@");
   const events = follow(treework.unshift(run.session.rt.trace, T).filter(e => e.from >= off && e.to <= off + T.length).map(e => ({...e, from: e.from - off, to: e.to - off})), T);
   assert.deepEqual(events.map((e, i) => describe(e, T, e.before || events[i - 1]?.vars)).filter(t => /^total goes/.test(t)), ["total goes from 1 to 2.", "total goes from 1 to 3.", "total goes from 1 to 2.", "total goes from 3 to 5."]);
+});
+
+test("each ArrayList step says something true whatever they type", () => {
+  const look = (L, code) => { const b = build(L.wrap(code), {trace: true}); if (!b.ok) return {code, error: b.errors[0].message, values: {}}; const r = runHeadless(b, {scene: L.scene, dur: 0.1}); return {...L.now(r.session, code), ...(r.error ? {error: r.error.message} : {}), stuck: !r.error && !!L.stuck?.(r.session, code)}; };
+  const [grow, read, turn, out, skip, mine] = lists.steps.map(s => s.start), [near, none] = tags.steps.map(s => s.start);
+  const write = t => mine.replace("{\n\n}", `{\n${t}\n}`), back = skip.replace("remove(i);", "remove(i);\n        i--;"), FIX = "if (piles.get(i) > 5) {\npiles.remove(i);\ni--;\n}", fixed = turn.replace("piles.length", "piles.size()").replace("piles[i]", "piles.get(i)"), tag = d => near.replace("seen.add(61.0);\n", `seen.add(61.0);\nseen.add(${d});\n`), first = v => none.replace("seen.get(0)", v);
+  for (const [L, i, code, want] of [
+    [lists, 0, grow, /It starts out empty/], [lists, 0, `${grow}piles.add(2);\n`, true], [lists, 0, `${grow}piles.add(7);\n`, /a pile of 7. Make it 2/], [lists, 0, `${grow}piles.add(0, 2);\n`, /then a 2 at the end/], [lists, 0, `${grow}piles.add(2);\npiles.add(2);\n`, /\[3, 1, 4, 2, 2\]/],
+    [lists, 1, read, /middle pile gets it/], [lists, 1, read.replace("set(0", "set(1"), true], [lists, 1, read.replace("set(0", "set(2"), /last pile/], [lists, 1, read.replace("set(0, 6)", "set(1, 5)"), /should be <code>piles.set\(1, 6\)/], [lists, 1, read.replace("add(1)", "add(6)"), /Leave the <code>add/], [lists, 1, read.replace("piles.set(0, 6);\n", ""), /Keep the <code>piles.set/],
+    [lists, 2, turn, /won't even run/], [lists, 2, fixed, true], [lists, 2, fixed.replace("i < piles.size()", "i < 3"), /any of them/], [lists, 2, fixed.replace("piles.get(i)", "i"), /<code>total<\/code> is 3, but the piles add up to 8/], [lists, 2, turn.replace(/for[^]*/, "total = 8;\n"), /Keep the loop/], [lists, 2, turn.replace("piles.length", "piles.size()"), /won't even run/],
+    [lists, 3, out, /moves down one/], [lists, 3, out.replace("remove(0)", "remove(2)"), true], [lists, 3, out.replace("remove(0)", "remove(4)"), /which number it is/], [lists, 3, out.replace("remove(0)", "remove(1)"), /pile with 1 balls/], [lists, 3, out.replace("remove(0)", "remove(3)"), /pile with 2 balls/], [lists, 3, out.replace("piles.add(4);\n", ""), /Leave the <code>add/], [lists, 3, out.replace("piles.remove(0);\n", ""), /Keep the <code>piles.remove/],
+    [lists, 4, skip, /one is still there/], [lists, 4, back, true], [lists, 4, filling(back, [1, 0, 0, 0]), true], [lists, 4, skip.replace("remove(i);", "remove(i);\n        i = i - 1;"), true], [lists, 4, skip.replace("int i = 0; i < piles.size(); i++", "int i = piles.size() - 1; i >= 0; i--"), true],
+    [lists, 4, filling(skip, [3, 0, 4]), /hides the bug/], [lists, 4, skip.replace("piles.remove(i);", "i--;\npiles.remove(i);"), /too early/], [lists, 4, skip.replace("    }\n}", "    }\n    i--;\n}"), /never ends/], [lists, 4, skip.replace("== 0", "== 3"), /it should leave/],
+    [lists, 5, mine, /No pile can have more than 5/], [lists, 5, write(FIX), true], [lists, 5, write("if (piles.get(i) > 5) {\npiles.remove(i);\n}"), /still skips one/], [lists, 5, write(FIX.replace("> 5", ">= 5")), /5 is fine/], [lists, 5, write(FIX.replace("> 5", "< 5")), /it should leave/], [lists, 5, write(FIX.replace("i--;\n}", "}\ni--;")), /never ends/],
+    [tags, 0, near, /kind of like a QR code/], [tags, 0, tag("18.0"), true], [tags, 0, tag("50.0"), /still 22.5 inches/], [tags, 0, tag("-3.0"), /can't be 0 inches/], [tags, 0, `${near}seen.add(18.0);\n`, /after the loop already looked/], [tags, 0, tag("18.0").replace("< closest", "> closest"), /doesn't always find/],
+    [tags, 1, none, /list is empty/], [tags, 1, first("1000"), true], [tags, 1, first("5000.0"), true], [tags, 1, first("100"), /100 is less than 1000/], [tags, 1, first("0"), /never picks one/], [tags, 1, none.replace("<>();\n", "<>();\nseen.add(18.0);\n"), /won't always see one/]
+  ]) {
+    const s = L.steps[i], now = look(L, code), {good, html} = respond(s, now, {stuck: now.stuck});
+    if (want === true) assert.ok(good, `${s.title}: ${html} ${now.error || ""}\n${code}`); else { assert.ok(!good, `${s.title}\n${code}`); assert.match(html, want, `${s.title}\n${code}`); }
+  }
+  const [a, b, c] = ["if (piles.get(i) > 5) {", "piles.remove(i);", "i--;"], next = t => lists.steps[5].coach(write(t))?.[1];
+  assert.deepEqual([next(""), next(a), next(`${a}\n\n}`), next(`${a}\n${b}`), next(`${a}\n${b}\n${c}`), next(FIX)], [`Type ${a}`, `Under this, type ${b}`, `Under this, type ${b}`, `Under this, type ${c}`, "Under this, type }", undefined]);
+  // the notes under the code
+  const said = (L, code) => { const run = runHeadless(build(L.wrap(code), {trace: true}), {scene: L.scene, dur: 0.1}), off = L.wrap("@@").indexOf("@@"), ev = run.session.rt.trace.filter(e => e.from >= off && e.to <= off + code.length).map(e => ({...e, from: e.from - off, to: e.to - off})); return ev.map((e, i) => describe(e, code, ev[i - 1]?.vars)); };
+  assert.deepEqual(said(lists, out).slice(0, 3), ["piles starts out empty.", "piles was empty. Now it has 3 in it.", "This puts 1 at the end, as number 1."]);
+  assert.equal(said(lists, out).at(-1), "This takes out number 0, which was 3. Everything after it moves down one.");
+  assert.ok(said(lists, read).includes("Number 0 goes from 3 to 6."));
+  assert.ok(said(lists, back).includes("0 == 0 is true, so it runs the part inside.") && said(lists, back).some(t => t.startsWith("2 < 2 is false")));
+  assert.ok(said(tags, near).includes("22.5 < 40.0 is true, so it runs the part inside."));
+  // and the errors
+  const err = (L, code) => { const b = build(L.wrap(code), {trace: true}), e = b.ok ? runHeadless(b, {scene: L.scene, dur: 0.1}).error : b.errors[0]; return explain(e, e.line - L.wrap("@@").split("@@")[0].split("\n").length + 1, code.split("\n")); };
+  for (const [L, code, want] of [
+    [lists, turn, /^Line 7: An ArrayList doesn't have length. Use piles.size\(\)/], [lists, turn.replace("piles.length", "piles.size()"), /^Line 8: \[ \] only works on arrays.*use piles.get\(i\)/], [lists, turn.replace("piles.length", "piles.size"), /size needs \( \) after it/], [lists, `${grow}piles[0] = 2;\n`, /piles.set\(0, ...\)/],
+    [lists, grow.replace("Integer", "int"), /can't have int inside.*Use Integer/], [lists, `${grow}piles.add(1.5);\n`, /whole numbers/], [tags, tag("18"), /like 1.0 instead of 1/], [lists, `${grow}piles.set(2);\n`, /set needs two things/], [lists, `${grow}piles.remove();\n`, /remove needs one thing/],
+    [lists, out.replace("remove(0)", "remove(4)"), /no number 4 in piles. It has 4 things in it, numbered 0 to 3/], [tags, none, /seen is empty, so there's nothing in it to get/]
+  ]) assert.match(err(L, code), want, code);
+});
+
+test("a list prints like Java's, and add checks its spot", () => {
+  const run = code => { const b = build(kinds.wrap(code)); assert.ok(b.ok, code); const r = runHeadless(b, {scene: kinds.scene, dur: 0.1}); return r.error ? r.error.message : r.session.host.screen.at(-1).v; };
+  assert.equal(run('ArrayList<Double> d = new ArrayList<>(); d.add(4.0); d.add(0, 2.5); telemetry.addData("d", d);'), "[2.5, 4.0]");
+  assert.equal(run('Queue<Double> q = new LinkedList<>(); q.add(1.0); telemetry.addData("q", q);'), "[1.0]");
+  assert.equal(run('ArrayList<Integer> d = new ArrayList<>(); d.add(4); telemetry.addData("d", d);'), "[4]");
+  assert.match(run('ArrayList<Integer> d = new ArrayList<>(); d.add(3, 4);'), /IndexOutOfBoundsException/);
+});
+
+test("a step that can't run yet has something to show until it does", () => {
+  for (const L of [kinds, arrays, queues, lists, tags, search, sorting, merge, trees, treework]) for (const s of L.steps) if (!build(L.wrap(s.start)).ok) assert.ok(s.first && build(L.wrap(s.first)).ok, `${L.id}: ${s.title}`);
 });

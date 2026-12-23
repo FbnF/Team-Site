@@ -908,6 +908,7 @@ class Compiler {
     }
     const {S, ps} = best, al = list(as.map((a, i) => ps[i] === "Class<T>" ? a : this.boxFor(ps[i], a))); let t = S.ret; if (t === "T") t = targ(as[0].t); if (t === "E") t = E || "Object";
     if (S.gen) return gen(t, function* (r) { const o = obj.g ? yield* obj.f(r) : obj.f(r), a = al.g ? yield* al.f(r) : al.f(r); if (typeof o[name] !== "function") return yield* r.rt.callAction(o, name, a); return yield* o[name](...a); });
+    if (/^(Double|Float|Character)$/.test(E) && S.ps.includes("E")) return bi2(obj, al, t, (o, a) => { o.of = BOXED[E]; return o[name](...a); });       // so a list of doubles prints 4.0, not 4
     return bi2(obj, al, t, (o, a) => o[name](...a));
   }
   create(n) {

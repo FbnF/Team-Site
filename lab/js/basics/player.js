@@ -75,8 +75,9 @@ export function describe(e, source, before = [], first = true) {
     if (side && pile) return `There's ${e.ok === (op === "!=") ? "a" : "no"} pile on the ${side} of ${pile}, so ${e.ok ? "it keeps going." : "the loop stops."}`;
   }
   if (e.kind === "check" || e.kind === "if") {
+    const thing = (all, w, k) => lined(now[w])?.[/^\d+$/.test(k) ? +k : +now[k]] ?? all;
     const item = (w, k) => { const list = /^\{.*\}$/.test(now[w] || "") ? now[w].slice(1, -1).split(", ") : null, at = /^\d+$/.test(k) ? +k : +now[k]; return list && Number.isInteger(at) && at >= 0 && at < list.length ? list[at] : null; };
-    const filled = code.replace(/\b(\w+)\s*\[\s*(\w+)\s*\]/g, (all, w, k) => item(w, k) ?? all).replace(/\b(\w+)\s*\.\s*(\w+)\b(?!\s*\()/g, (all, w, f) => fields(now[w])?.[f] ?? all).replace(/\b(\w+)\s*\.\s*length\b/g, (all, w) => /^\{/.test(now[w] || "") ? String(count(now[w])) : all).replace(/"[^"]*"|\b[A-Za-z_]\w*\b(?!\s*\()/g, w => Object.hasOwn(now, w) && !fields(now[w]) ? now[w] : w);
+    const filled = code.replace(/\b(\w+)\s*\.\s*size\s*\(\s*\)/g, (all, w) => lined(now[w])?.length ?? all).replace(/\b(\w+)\s*\.\s*get\s*\(\s*(\w+)\s*\)/g, thing).replace(/\b(\w+)\s*\[\s*(\w+)\s*\]/g, (all, w, k) => item(w, k) ?? all).replace(/\b(\w+)\s*\.\s*(\w+)\b(?!\s*\()/g, (all, w, f) => fields(now[w])?.[f] ?? all).replace(/\b(\w+)\s*\.\s*length\b/g, (all, w) => /^\{/.test(now[w] || "") ? String(count(now[w])) : all).replace(/"[^"]*"|\b[A-Za-z_]\w*\b(?!\s*\()/g, w => Object.hasOwn(now, w) && !fields(now[w]) ? now[w] : w);
     const said = filled === code ? `This is always ${e.ok}` : `${filled} is ${e.ok}`;
     if (e.kind === "if") return `${said}, so it ${e.ok ? "runs" : "skips"} the part inside.`;
     return `${said}, so ${e.ok ? first ? "it goes in the loop." : "it goes around again." : first ? "it never goes in the loop." : "the loop stops."}`;
@@ -97,6 +98,13 @@ export function describe(e, source, before = [], first = true) {
     if (/^sign\s*=/.test(code)) return `Now the sign says ${e.seen.find(v => v.name === "sign")?.value.trim() || "nothing"}.`;
     if (spot) return `This makes a pile with ${now[n] ?? n} and stores it in ${spot}${pile ? ` of the pile with ${pile}` : ""}.`;
   }
+  const [, row, does, which] = code.match(/^(\w+)\s*\.\s*(set|remove|add)\s*\(\s*(\w+)\b/) || [], old = lined(was[row]), here = lined(now[row]), k = /^\d+$/.test(which) ? +which : +(was[which] ?? now[which]);
+  if (e.kind === "expr" && old && here && /^ArrayList/.test(e.vars.find(v => v.name === row).kind)) {
+    if (does === "set" && k in old) return `Number ${k} goes from ${old[k]} to ${here[k]}.`;
+    if (does === "remove" && here.length === old.length - 1) return `This takes out number ${k}, which was ${old[k]}.${k < here.length ? " Everything after it moves down one." : ""}`;
+    if (does === "add" && !old.length) return `${row} was empty. Now it has ${here[0]} in it.`;
+    if (does === "add" && here.length === old.length + 1 && !/^[^(]*\([^()]*,/.test(code)) return `This puts ${here.at(-1)} at the end, as number ${old.length}.`;
+  }
   const [, who, did] = code.match(/^(\w+)\s*\.\s*(\w+)\s*\([^;]*\)\s*;?$/) || [];
   if (did && e.kind === "expr" && fields(now[who])) return `${did} is done, so Java is back here. Now ${who} has ${said(now[who])}.`;
   const done = code.match(/^(\w+)\s*\([^;]*\)\s*;?$/)?.[1];
@@ -116,6 +124,7 @@ export function describe(e, source, before = [], first = true) {
   if (!changed) return e.kind === "local" ? "This makes a variable with nothing in it yet." : "";
   if (e.kind === "local" && fields(changed.value)) return `This makes a new ${changed.kind} and stores it in ${changed.name}. It has ${said(changed.value)}.`;
   if (e.kind === "local" && changed.value === "null") return `${changed.name} is null, so there's nothing in it.`;
+  if (e.kind === "local" && changed.value === "[]") return `${changed.name} starts out empty.`;
   if (e.kind === "local") return `${changed.name} starts ${/\[\]$/.test(changed.kind) ? "as" : "at"} ${changed.value}.`;
   return was[changed.name] === changed.value ? `${changed.name} is still ${changed.value}.` : `${changed.name} goes from ${was[changed.name]} to ${changed.value}.`;
 }
@@ -123,6 +132,8 @@ export function describe(e, source, before = [], first = true) {
 /** "Pile{balls=3, color=red}" as {balls: "3", color: "red"}, or null */
 const fields = text => { const m = /^[A-Z]\w*\{(.*)\}$/.exec(text || ""); return m ? Object.fromEntries(m[1].split(", ").map(f => [f.slice(0, f.indexOf("=")), f.slice(f.indexOf("=") + 1)])) : null; };
 const said = text => Object.entries(fields(text)).map(([k, v]) => `${k} = ${v}`).join(" and ");
+/** "[3, 1]" as ["3", "1"], or null if it isn't a list */
+const lined = text => /^\[.*\]$/.test(text || "") ? text.length > 2 ? text.slice(1, -1).split(", ") : [] : null;
 const spots = text => /^\{.*\}$/.test(text || "") && text.length > 2 ? text.slice(1, -1).split(", ") : [], count = text => spots(text).length;
 
 /** How many seconds each piece stays up. Slow enough to read what it says, and only a long loop speeds up in the middle. */
